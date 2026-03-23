@@ -1,0 +1,192 @@
+{
+    "polybench/datamining/correlation/correlation": [
+        0.379375,
+        0.374507,
+        0.374051,
+        0.354203,
+        0.378082
+    ],
+    "polybench/datamining/covariance/covariance": [
+        0.308052,
+        0.307986,
+        0.328089,
+        0.335143,
+        0.364714
+    ],
+    "polybench/linear-algebra/kernels/2mm/2mm": [
+        0.26038,
+        0.258355,
+        0.253926,
+        0.267336,
+        0.254333
+    ],
+    "polybench/linear-algebra/kernels/3mm/3mm": [
+        0.421202,
+        0.426713,
+        0.433855,
+        0.433045,
+        0.437446
+    ],
+    "polybench/linear-algebra/kernels/atax/atax": [
+        0.05485,
+        0.053933,
+        0.056618,
+        0.055202,
+        0.054727
+    ],
+    "polybench/linear-algebra/kernels/bicg/bicg": [
+        0.055697,
+        0.048333,
+        0.048658,
+        0.055566,
+        0.047207
+    ],
+    "polybench/linear-algebra/kernels/doitgen/doitgen": [
+        Infinity
+    ],
+    "polybench/linear-algebra/kernels/mvt/mvt": [
+        0.023665,
+        0.02613,
+        0.03058,
+        0.031656,
+        0.025707
+    ],
+    "polybench/linear-algebra/blas/gemm/gemm": [
+        0.183423,
+        0.156665,
+        0.152632,
+        0.169358,
+        0.161727
+    ],
+    "polybench/linear-algebra/blas/gemver/gemver": [
+        0.062304,
+        0.051809,
+        0.059288,
+        0.060907,
+        0.056487
+    ],
+    "polybench/linear-algebra/blas/gesummv/gesummv": [
+        0.068464,
+        0.070595,
+        0.064219,
+        0.069357,
+        0.081454
+    ],
+    "polybench/linear-algebra/blas/symm/symm": [
+        36.294648,
+        39.72971,
+        38.35942,
+        39.519059,
+        38.881472
+    ],
+    "polybench/linear-algebra/blas/syr2k/syr2k": [
+        0.253536,
+        0.254905,
+        0.294001,
+        0.263738,
+        0.280913
+    ],
+    "polybench/linear-algebra/blas/syrk/syrk": [
+        0.20515,
+        0.230145,
+        0.214652,
+        0.206867,
+        0.227534
+    ],
+    "polybench/linear-algebra/blas/trmm/trmm": [
+        0.112334,
+        0.093721,
+        0.096826,
+        0.095099,
+        0.111487
+    ],
+    "polybench/linear-algebra/solvers/cholesky/cholesky": [
+        Infinity
+    ],
+    "polybench/linear-algebra/solvers/durbin/durbin": [
+        0.012403,
+        0.01157,
+        0.012264,
+        0.012859,
+        0.011711
+    ],
+    "polybench/linear-algebra/solvers/gramschmidt/gramschmidt": [
+        71.87365,
+        71.872841,
+        72.034328,
+        71.974036,
+        72.199748
+    ],
+    "polybench/linear-algebra/solvers/lu/lu": [
+        Infinity
+    ],
+    "polybench/linear-algebra/solvers/ludcmp/ludcmp": [
+        Infinity
+    ],
+    "polybench/linear-algebra/solvers/trisolv/trisolv": [
+        3.4114,
+        3.40994,
+        3.418853,
+        3.414133,
+        3.40793
+    ],
+    "polybench/medley/deriche/deriche": [
+        0.993474,
+        1.192236,
+        1.061011,
+        1.043669,
+        0.998738
+    ],
+    "polybench/medley/floyd-warshall/floyd-warshall": [
+        Infinity
+    ],
+    "polybench/medley/nussinov/nussinov": [
+        6.178941,
+        6.40404,
+        6.414587,
+        6.54194,
+        6.390096
+    ],
+    "polybench/stencils/adi/adi": [
+        31.722369,
+        31.51739,
+        31.646985,
+        31.965608,
+        31.728853
+    ],
+    "polybench/stencils/fdtd-2d/fdtd-2d": [
+        4.264524,
+        4.348465,
+        4.29446,
+        4.321096,
+        4.335705
+    ],
+    "polybench/stencils/heat-3d/heat-3d": [
+        13.03954,
+        13.194328,
+        13.305558,
+        13.160159,
+        13.230663
+    ],
+    "polybench/stencils/jacobi-1d/jacobi-1d": [
+        2.965194,
+        2.979283,
+        2.969127,
+        2.975624,
+        2.965539
+    ],
+    "polybench/stencils/jacobi-2d/jacobi-2d": [
+        4.333757,
+        4.330589,
+        4.289986,
+        4.319459,
+        4.36207
+    ],
+    "polybench/stencils/seidel-2d/seidel-2d": [
+        9.409081,
+        9.482236,
+        9.63128,
+        9.38852,
+        9.472823
+    ]
+}

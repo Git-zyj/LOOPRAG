@@ -1,0 +1,10 @@
+*.zip
+*.log
+__pycache__
+.conda
+.vscode
+*.out
+*.checksum
+tmp/
+backup/
+elem_results/
