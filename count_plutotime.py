@@ -27,7 +27,7 @@ def process_polybench_pluto(config):
         compile_result = polybench_compile(
             file_path=pluto_code_path,
             header_path=os.path.dirname(original_path),
-            polybench_header_path=os.path.join(ori_dir, "polybench/utilities"),
+            polybench_header_path=os.path.join(ori_dir, "utilities"),
             output_path=output_path,
             compiler=config["compiler"]
         )

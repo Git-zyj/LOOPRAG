@@ -11,10 +11,10 @@ def compile_with_polycc(args):
     # Read benchmark list file
     if args.benchmark == "polybench":
         rag_query_path = "./data/raw_data/rag_polybench_30.json"
-        ori_path = "./data/raw_data/benchmark"
+        ori_path = "./polybench"
     elif args.benchmark == "tsvc":
         rag_query_path = "./data/raw_data/rag_tsvc_84.json"
-        ori_path = "./data/raw_data/benchmark/tsvc/cfiles"
+        ori_path = "./tsvc/cfiles"
         tmp_path = "./data/pluto_code/tsvc_tmp"
         
 
@@ -88,7 +88,7 @@ def compile_with_polycc(args):
         
     elif args.benchmark == "lore":
         rag_query_path = "./data/raw_data/rag_lore_49.json"
-        ori_path = "./data/raw_data/benchmark/LORE_artificial"
+        ori_path = "./lore/LORE_artificial"
     else:
         raise ValueError("no such benchmark.")
     
@@ -110,7 +110,7 @@ def compile_with_polycc(args):
         
         # Build the command
         cmd = [
-            "/home/zyj/Data0/loop_transformation/Compilers/pluto-0.11.4/polycc",
+            args.polycc,
             code_source_path,
             "--tile",
             "--parallel",
@@ -161,6 +161,12 @@ def compile_with_polycc(args):
 
 if __name__ == "__main__":
     argparser = argparse.ArgumentParser(description='Process benchmarks with Pluto compiler')
+    argparser.add_argument(
+        "--polycc",
+        type=str,
+        default="polycc",
+        help="path to the polycc executable of Pluto",
+    )
     argparser.add_argument(
         "-b", "--benchmark", 
         type=str, 

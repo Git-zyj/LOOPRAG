@@ -43,6 +43,8 @@ def tsvc_compile(file_path: str,
     
     cmd.extend(["-o", output_path])
     
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    
     success, output = run_subprocess(cmd, timeout)
     if not success:
         return f"compile error: {output.returncode}" if output else f"{timeout}s timeout"

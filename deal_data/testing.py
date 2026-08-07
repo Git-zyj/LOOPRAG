@@ -6,34 +6,23 @@ from .lore_testing import *
 from .tsvc_testing import *
 from .settings import *
 
-def benchmark_compile(benchmark: str, file_path: str, output_path: str) -> Optional[str]:
+def benchmark_compile(benchmark: str, file_path: str, ori_path:str, output_path: str) -> Optional[str]:
     """Compile benchmark code based on the benchmark suite."""
-    benchmark_dirs = {
-        "polybench": "./polybench",
-        "tsvc": "./tsvc/cfiles",
-        "lore": "./lore/LORE_artificial"
-    }
-    
-    if benchmark not in benchmark_dirs:
-        raise ValueError(f"No such benchmark suite: {benchmark}")
-    
-    ori_dir = benchmark_dirs[benchmark]
-    
     compile_functions = {
         "polybench": lambda: polybench_compile(
             file_path=file_path,
             header_path=os.path.dirname(file_path),
-            polybench_header_path=os.path.join(ori_dir, "polybench/utilities"),
+            polybench_header_path=os.path.join(ori_path, "utilities"),
             output_path=output_path
         ),
         "tsvc": lambda: tsvc_compile(
             file_path=file_path,
-            tsvc_header_path=ori_dir,
+            tsvc_header_path=ori_path,
             output_path=output_path
         ),
         "lore": lambda: lore_compile(
             file_path=file_path,
-            lore_header_path=ori_dir,
+            lore_header_path=ori_path,
             output_path=output_path
         )
     }

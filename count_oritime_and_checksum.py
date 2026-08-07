@@ -90,6 +90,7 @@ def process_polybench(config: Dict[str, Any]):
     """处理 polybench 数据集"""
     processor = OriBenchmarkProcessor(config)
     ori_dir = "./polybench"
+    out_dir = "experiment_results/polybench"
     rag_query_path = "./data/raw_data/rag_polybench_30.json"
     
     with open(rag_query_path) as f:
@@ -98,7 +99,7 @@ def process_polybench(config: Dict[str, Any]):
     for data in datas:
         filename = data["filename"]
         file_path = os.path.join(ori_dir, filename + ".check.c")
-        output_path = os.path.join(ori_dir, f"{filename}_ori.{config['suffix']}.out")
+        output_path = os.path.join(out_dir, f"{filename}_ori.{config['suffix']}.out")
         
         processor.compile_and_execute(
             data=data,
@@ -108,7 +109,7 @@ def process_polybench(config: Dict[str, Any]):
             execute_func=polybench_execute,
             compile_kwargs={
                 "header_path": os.path.dirname(file_path),
-                "polybench_header_path": os.path.join(ori_dir, "polybench/utilities")
+                "polybench_header_path": os.path.join(ori_dir, "utilities")
             }
         )
     
@@ -119,6 +120,7 @@ def process_tsvc(config: Dict[str, Any]):
     """处理 tsvc 数据集"""
     processor = OriBenchmarkProcessor(config)
     ori_dir = "./tsvc/cfiles"
+    out_dir = "experiment_results/tsvc"
     rag_query_path = "./data/raw_data/rag_tsvc_84.json"
     
     with open(rag_query_path) as f:
@@ -127,7 +129,7 @@ def process_tsvc(config: Dict[str, Any]):
     for data in datas:
         filename = data["filename"]
         file_path = os.path.join(ori_dir, filename + ".check.c")
-        output_path = os.path.join(ori_dir, f"{filename}_ori.{config['suffix']}.out")
+        output_path = os.path.join(out_dir, f"{filename}_ori.{config['suffix']}.out")
         
         processor.compile_and_execute(
             data=data,
@@ -145,6 +147,7 @@ def process_lore(config: Dict[str, Any]):
     """处理 lore 数据集"""
     processor = OriBenchmarkProcessor(config)
     ori_dir = "./lore/LORE_artificial"
+    out_dir = "experiment_results/LORE_artificial"
     rag_query_path = "./data/raw_data/rag_lore_49.json"
     
     with open(rag_query_path) as f:
@@ -153,7 +156,7 @@ def process_lore(config: Dict[str, Any]):
     for data in datas:
         filename = data["filename"]
         file_path = os.path.join(ori_dir, filename + ".check.c")
-        output_path = os.path.join(ori_dir, f"{filename}_ori.{config['suffix']}.out")
+        output_path = os.path.join(out_dir, f"{filename}_ori.{config['suffix']}.out")
         
         processor.compile_and_execute(
             data=data,

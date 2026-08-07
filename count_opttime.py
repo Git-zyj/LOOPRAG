@@ -28,7 +28,7 @@ def process_polybench(config):
 
         id = row_file[f"id_{config['suffix']}"].iloc[0]
         
-        file_path = os.path.join(ori_dir, f"{filename}_{id}.{args.suffix}.c")
+        file_path = os.path.join(ori_dir, f"{filename}_{id}.{config['suffix']}.c")
         output_path = os.path.join(ori_dir, f"{filename}_{id}.{config['suffix']}.{config['compiler_suffix']}.out")
         
         
@@ -36,7 +36,7 @@ def process_polybench(config):
         if (compile_result := polybench_compile(
             file_path=file_path,
             header_path=os.path.dirname(file_path),
-            polybench_header_path=os.path.join(ori_dir, "polybench/utilities"),
+            polybench_header_path=os.path.join(ori_dir, "utilities"),
             output_path=output_path,
             compiler=config["compiler"],
         )):
@@ -77,7 +77,7 @@ def process_tsvc(config):
 
         id = row_file[f"id_{config['suffix']}"].iloc[0]
         
-        file_path = os.path.join(opt_dir, f"{filename}_{id}.{args.suffix}.c")
+        file_path = os.path.join(opt_dir, f"{filename}_{id}.{config['suffix']}.c")
         output_path = os.path.join(opt_dir, f"{filename}_{id}.{config['suffix']}.{config['compiler_suffix']}.out")
         
         if (compile_result := tsvc_compile(
@@ -122,7 +122,7 @@ def process_lore(config):
 
         id = row_file[f"id_{config['suffix']}"].iloc[0]
         
-        file_path = os.path.join(opt_dir, f"{filename}_{id}.{args.suffix}.c")
+        file_path = os.path.join(opt_dir, f"{filename}_{id}.{config['suffix']}.c")
         output_path = os.path.join(opt_dir, f"{filename}_{id}.{config['suffix']}.{config['compiler_suffix']}.out")
         
         if (compile_result := lore_compile(

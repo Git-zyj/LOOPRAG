@@ -2,7 +2,7 @@ import os
 import re
 
 #############code and filename in ,file out############
-def code_recombine(code, filename, idx, suffix, org_folder_path, opt_folder_path):
+def code_recombine(code, filename, idx, suffix, ori_folder_path, opt_folder_path):
     """
     recombine code from llm into scop part of .c file.
     params:
@@ -18,7 +18,7 @@ def code_recombine(code, filename, idx, suffix, org_folder_path, opt_folder_path
     pattern = r"(?<=#pragma scop).+(?=#pragma endscop)"
     replacement = "\n" + code
 
-    org_file_path = os.path.join(org_folder_path, filename + ".check.c")
+    org_file_path = os.path.join(ori_folder_path, filename + ".check.c")
     opt_file_path = os.path.join(opt_folder_path, filename + f"_{idx}"+f".{suffix}.c")
 
     with open(org_file_path, "r") as f:

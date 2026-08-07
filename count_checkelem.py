@@ -4,7 +4,7 @@ import os
 import json
 from typing import List
 
-def compile_and_run(benchmark: str, init_id: int, source_path: str, common_path: str = None) -> List[str]:
+def compile_and_run(benchmark: str, source_path: str, common_path: str = None) -> List[str]:
     """Compile and run a source, returning dump output."""
     output_path = f"{source_path[:-2]}.out"  # .c -> .out
     
@@ -13,7 +13,7 @@ def compile_and_run(benchmark: str, init_id: int, source_path: str, common_path:
         compile_result = polybench_compile(
             source_path,
             os.path.dirname(source_path),
-            './polybench/polybench/utilities',
+            './polybench/utilities',
             output_path,
             mode="dump",
         )
@@ -99,7 +99,7 @@ def precompute_ori_dumps(benchmark: str, code_list: List[str], ori_path: str, ca
                     f.write(new_code)
             
             # Get dump output
-            dump_output = compile_and_run(benchmark, init_id, temp_path, common_path)
+            dump_output = compile_and_run(benchmark, temp_path, common_path)
                 
             cache[str(init_id)] = dump_output
             
@@ -133,13 +133,13 @@ def process_lore_elem():
     for i, data in enumerate(datas):
         filename = data["filename"]
         print(i, filename)
-    basename = os.path.basename(filename)
-    
-    file_path = os.path.join(ori_dir, filename + ".check.c")
-    init_code_list = json_data[basename + ".check.c"]['code']
-    elem_result_path = f"elem_results/lore/{basename}.json"
-    
-    precompute_ori_dumps("lore", init_code_list, file_path, elem_result_path)
+        basename = os.path.basename(filename)
+
+        file_path = os.path.join(ori_dir, filename + ".check.c")
+        init_code_list = json_data[basename + ".check.c"]['code']
+        elem_result_path = f"elem_results/lore/{basename}.json"
+
+        precompute_ori_dumps("lore", init_code_list, file_path, elem_result_path)
 
 def process_tsvc_elem():
     ori_dir = "./tsvc/cfiles"
@@ -183,7 +183,7 @@ def process_polybench_elem():
         
         file_path = os.path.join(ori_dir, filename + ".check.c")
         init_func_list = json_data[basename + ".check.c"]['init_func']
-        elem_result_path = f"elem_results/polybench/{basename}_new.json"
+        elem_result_path = f"elem_results/polybench/{basename}.json"
         
         precompute_ori_dumps("polybench", init_func_list, file_path, elem_result_path)
 

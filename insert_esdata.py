@@ -56,10 +56,10 @@ def main(args):
 
 if __name__ == "__main__":  
     argparser= argparse.ArgumentParser()
-    argparser.add_argument("--file_path",type=str, default="./data/raw_data/polycoder_135364.json", choices=["./data/raw_data/polycoder_135364.json", "./data/raw_data/colagen_135364.json"])
-    argparser.add_argument("--es_host",type=str,default="http://10.214.241.234:9210")
-    argparser.add_argument("--index_name",type=str, default="polycoder", choices=["polycoder", "colagen"])
-    argparser.add_argument("--mapping_file",type=str,default="./deal_data/mapping.json")
+    argparser.add_argument("--file_path",type=str, default="./data/raw_data/looprag_135364.json", choices=["./data/raw_data/looprag_135364.json", "./data/raw_data/colagen_135364.json"])
+    argparser.add_argument("--es_host",type=str,default="http://localhost:9200")
+    argparser.add_argument("--index_name",type=str, default="looprag", choices=["looprag", "colagen", "plcg"])
+    argparser.add_argument("--mapping_file",type=str,default="./settings/mappings/mapping8.json")
     args=argparser.parse_args()
     
     main(args)

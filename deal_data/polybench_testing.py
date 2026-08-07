@@ -24,11 +24,11 @@ def polybench_compile(file_path: str,
             "time" - for timing/checksum (default)
             "dump" - for array dumping/execution test
     """
-    # size_file_path = "./polybench/polybench/size_of_param.json"
+    # size_file_path = "./polybench/size_of_param.json"
     # try:
     #     with open(size_file_path, 'r') as f:
     #         sizes = json.load(f)
-    #         key = os.path.join(header_path[12:], os.path.basename(header_path))  # ./polybench/polybench/datamining/correlation -> polybench/datamining/correlation/correlation
+    #         key = os.path.join(header_path[12:], os.path.basename(header_path))  # ./polybench/datamining/correlation -> datamining/correlation/correlation
     #         size_cmd = sizes.get(key, sizes.get(key.split('_')[0]))
     #         if size_cmd is None:
     #             raise ValueError(f"No size found for {key}")
@@ -55,6 +55,8 @@ def polybench_compile(file_path: str,
     
     cmd.extend(size_cmd)
     cmd.extend(["-lm", "-o", output_path])
+    
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
     
     success, output = run_subprocess(cmd, timeout)
     if not success:
@@ -138,7 +140,7 @@ def check_single_polybench_code(tmp_ori_output: str, tmp_opt_file_path: str,
     compile_result = polybench_compile(
         tmp_opt_file_path,
         os.path.dirname(tmp_opt_file_path),
-        './polybench/polybench/utilities',
+        './polybench/utilities', # TODO: create a class to get shared information during compile and execute
         tmp_opt_output_path,
         mode="dump",
         timeout=timeout,
@@ -230,9 +232,4 @@ def polybench_elemwise(opt_path: str, store_fail: bool = False, timeout: int = T
 
 if __name__ == "__main__":
     # Example usage
-    flag = polybench_elemwise(
-        "./polybench/polybench/datamining/correlation/correlation.check.c", 
-        "./polybench/polybench/datamining/correlation/correlation_5.10120.c", 
-        store_output=True
-    )
-    print(f"Element-wise comparison result: {flag}")
+    pass

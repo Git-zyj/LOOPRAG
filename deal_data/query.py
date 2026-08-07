@@ -1,30 +1,34 @@
-import insert_esdata, json
+import json
+import warnings
+
 from elasticsearch import Elasticsearch, helpers
 from elasticsearch.exceptions import ElasticsearchWarning
-import warnings
-warnings.simplefilter('ignore', ElasticsearchWarning)
 
-# gui:http://10.214.241.234:9100/
+warnings.simplefilter("ignore", ElasticsearchWarning)
 
-def retrieval_process(target_info, es_host="http://10.214.241.234:9210",index_name="polycoder", use_weight = True) -> bool:
 
-    if index_name == "polycoder":
-        index = "rag_135364"
-    elif index_name == "colagen":
-        index = "colagen"
-    else:
-        raise ValueError("no such dataset for retrieval index")
+def retrieval_process(
+    target_info,
+    es_host="http://localhost:9200",
+    index_name="looprag",
+    search_size=10,
+    retrieval_method="LAScore",
+):
+    """Retrieve example SCoPs from Elasticsearch.
 
+    Three scoring modes are supported, matching the paper:
+      - "LAScore": BM25 + loop-feature weighted score (loop-aware algorithm)
+      - "weight": loop-feature weighted score only (LAScore w/o BM25)
+      - "bm25": plain BM25
+    """
     es = Elasticsearch([es_host])
 
-    if use_weight:
-    
-        with open("./deal_data/weighted_methods.java", 'r') as f:
+    if retrieval_method in ("LAScore", "weight"):
+        with open("./deal_data/weighted_methods.java", "r") as f:
             weighted_methods = f.read()
-        
+
         search_query = {
-            "size": 10,  # 设置返回的结果数
-            # "explain": True,
+            "size": search_size,
             "query": {
                 "function_score": {
                     "query": {
@@ -34,7 +38,7 @@ def retrieval_process(target_info, es_host="http://10.214.241.234:9210",index_na
                                     "match": {
                                         "code": {
                                             "query": target_info["code"],
-                                            "boost": 1,  # BM25基本分数
+                                            "boost": 1,
                                         }
                                     }
                                 }
@@ -46,7 +50,10 @@ def retrieval_process(target_info, es_host="http://10.214.241.234:9210",index_na
                             "script_score": {
                                 "script": {
                                     "source": weighted_methods,
-                                    "params": target_info,
+                                    "params": {
+                                        **target_info,
+                                        "include_bm25": retrieval_method == "LAScore",
+                                    },
                                 }
                             }
                         }
@@ -55,35 +62,27 @@ def retrieval_process(target_info, es_host="http://10.214.241.234:9210",index_na
                 }
             },
         }
-    else:
+    else:  # plain BM25
         search_query = {
-            "size": 10,  # 设置返回的结果数
-            # "explain": True,
+            "size": search_size,
             "query": {
-                "function_score": {
-                    "query": {
-                        "bool": {
-                            "must": [
-                                {
-                                    "match": {
-                                        "code": {
-                                            "query": target_info["code"],
-                                            "boost": 1,  # BM25基本分数
-                                        }
-                                    }
+                "bool": {
+                    "must": [
+                        {
+                            "match": {
+                                "code": {
+                                    "query": target_info["code"],
+                                    "boost": 1,
                                 }
-                            ]
+                            }
                         }
-                    }
+                    ]
                 }
-            }
+            },
         }
-        
-    # print(json.dumps(search_query, indent=2, ensure_ascii=False))
 
-    try: 
-        res = es.search(index=index, body=search_query,request_timeout=120)
+    try:
+        res = es.search(index=index_name, body=search_query, request_timeout=120)
         return res["hits"]["hits"]
-    except:
-        raise ValueError("ESsearch retrieve failed.")
-        
+    except Exception:
+        raise ValueError("ES search retrieve failed.")

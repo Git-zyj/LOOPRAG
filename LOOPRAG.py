@@ -1,14 +1,19 @@
 # -*- coding: utf-8 -*-
-import re
+
+import argparse
 import os
 import datetime
 import time
 import numpy as np
-from deal_data import *
 import json
 import log
 import random
+
+from math import comb
 from typing import Dict, List, Tuple, Optional, Union, Any
+from itertools import combinations
+
+from deal_data import BenchmarkResult, benchmark_checksum, benchmark_compile, benchmark_elemwise, retrieval_process, llm_rerank, get_first_optcode_from_llm, get_newoptcode_from_llm, get_final_code_from_llm, extract_and_concatenate, code_recombine
 
 random.seed(1)
 
@@ -24,18 +29,23 @@ class LOOPRAGBenchmarkProcessor:
         os.makedirs(self.opt_dir, exist_ok=True)
         
         # 结果目录
-        self.results_dir = f"./experiment_results_all/{self.args.benchmark}/{self.today}"
+        self.results_dir = f"./experiment_logs/{self.args.benchmark}/{self.today}"
         os.makedirs(self.results_dir, exist_ok=True)
         
         # 生成文件后缀标识
         self.suffix = self._generate_suffix()
         self.args.suffix = self.suffix
         
-        # 获取配置参数
-        self.threshold = self._get_configurations()
+        # 获取rag分数threshold
+        score_threshold_map = {
+            "bm25": 10,
+            "LAScore": 180, # LAScore = bm25 + weight
+            "weight": 170,
+        }
+        self.threshold = score_threshold_map.get(self.args.scoring, 10)
         
         # 设置文件路径
-        self.rag_examples_path = f"./experiment_results_all/{self.args.benchmark}/rag_examples_{self.args.index_name}_{self.args.scoring}.json"
+        self.rag_examples_path = f"data/rag_result/{self.args.benchmark}/rag_examples_{self.args.index_name}_{self.args.scoring}.json"
         
         self.log_record_path, self.result_record_path = self._setup_log_and_result_paths()
         
@@ -83,21 +93,12 @@ class LOOPRAGBenchmarkProcessor:
         suffix += llm_suffix_map.get(self.args.llm, "3")
         
         index_suffix_map = {
-            "polycoder": "0",
+            "looprag": "0",
             "colagen": "1",
         }
         suffix += index_suffix_map.get(self.args.index_name, "2")
         
         return suffix
-
-    def _get_configurations(self) -> Tuple[int, str]:
-        """获取配置参数"""
-        score_threshold_map = {
-            "bm25": 10,
-            "LAScore": 180, # LAScore = bm25 + weight
-            "weight": 170,
-        }
-        return score_threshold_map.get(self.args.scoring, 10)
 
     def _setup_log_and_result_paths(self) -> Tuple[str, str]:
         """设置日志和结果记录路径"""
@@ -106,12 +107,13 @@ class LOOPRAGBenchmarkProcessor:
         result_record_path = f"{self.results_dir}/result_{self.suffix}_{self.today}.jsonl"
         
         # store the latest name of llm result
-        name_lists_path = f"./experiment_results_all/{self.args.benchmark}/suffix_to_result_lists.json"
+        name_lists_path = f"./experiment_logs/{self.args.benchmark}/suffix_to_result_lists.json"
         if os.path.exists(name_lists_path) and os.stat(name_lists_path).st_size > 0:
             with open(name_lists_path, "r") as f:
                 names = json.load(f)
                 if self.suffix in names:
-                    names[self.suffix].append(self.today)
+                    if not self.today in names[self.suffix]:
+                        names[self.suffix].append(self.today)
                 else:
                     names[self.suffix] = [self.today]
         else:
@@ -147,11 +149,11 @@ class LOOPRAGBenchmarkProcessor:
         )
 
     def _get_benchmark_range(self) -> Tuple[int, int]:
-        """获取基准测试范围"""
+        """Get the benchmark id range for a dataset (used by redo utilities)."""
         ranges = {
             "polybench": (0, 30),
             "tsvc": (0, 84),
-            "lore": (0, 49)
+            "lore": (0, 49),
         }
         return ranges.get(self.args.benchmark, (0, -1))
 
@@ -183,9 +185,14 @@ class LOOPRAGBenchmarkProcessor:
         
         with open(self.info_path, "r") as f:
             searchcodes = json.load(f)
-            start_id, end_id = self._get_benchmark_range()
             
-            for benchmark_id, target_info in enumerate(searchcodes[start_id:end_id], start=start_id):
+            if self.args.exec_id_list:
+                id_list = self.args.exec_id_list
+                benchmarks = [searchcodes[id] for id in self.args.exec_id_list]
+            else:
+                id_list, benchmarks = range(len(searchcodes)), searchcodes
+            
+            for benchmark_id, target_info in zip(id_list, benchmarks):
                 
                 # self._deepseek_official_discount_time() # I'm poor XD
                 self._process_single_benchmark(benchmark_id, target_info)
@@ -245,7 +252,8 @@ class LOOPRAGBenchmarkProcessor:
                 target_info, 
                 self.args.es_host, 
                 self.args.index_name, 
-                self.args.use_weight
+                self.args.search_size, 
+                self.args.scoring
             )
             self.results_retrieval[basename] = results_hits
 
@@ -253,36 +261,35 @@ class LOOPRAGBenchmarkProcessor:
         """RAG示例选择方式: hybrid(rerank + random), serial"""
         
         # TODO for reranking mechanism
-        # 3: llm rerank (method_num * 2)
-        # 2: hybrid: llm rerank (method_num) + random (method_num)
-        # 1: no rerank, serial (method_num * 2)
-        # 0: random (method * 2)
+        # 3: llm rerank
+        # 2: hybrid (llm rerank + random) - half + half 
+        # 1: no rerank, serial - C(search_size, example_num)
+        # 0: random
         
-        # TODO only support method_num = 3 now
-        
+        # TODO only support example_num = 3 now
+        select_list_all = sorted(list(combinations(range(self.args.search_size), self.args.example_num)), key=lambda c: (sum(c), tuple(-x for x in c))) # C(10, 3) in default
         
         # TODO 传递id而不是example!!!!!!
         if self.args.reranking == "hybrid":
             # 混合选择：LLM重排和随机选择
-            
+            half_method_num = self.args.method_num // 2
             # LLM重排选择
             reranked_id_list = llm_rerank(search_code, self.results_retrieval[basename])
-            select_id_lists = [[0, 1, 2], [0, 1, 3], [0, 2, 3]]
-            for idx in range(self.args.method_num):
+            select_id_lists = select_list_all[:half_method_num]
+            for idx in range(half_method_num):
                 demo_id_list = [reranked_id_list[j] for j in select_id_lists[idx]]
                 self.results_all.demo_id[str(idx)] = demo_id_list
-                
+            
             # 随机选择
-            for idx in range(self.args.method_num, 2 * self.args.method_num):
-                select_id_list = random.sample(range(10), 3)
+            for idx in range(half_method_num, self.args.method_num - 1):
+                select_id_list = random.sample(range(self.args.search_size), self.args.example_num)
                 demo_id_list = [j for j in select_id_list]
                 self.results_all.demo_id[str(idx)] = demo_id_list
                 
         elif self.args.reranking == "serial":
             # 顺序选择
-            select_id_lists = [[0, 1, 2], [0, 1, 3], [0, 2, 3], 
-                               [0, 1, 4], [0, 2, 4], [1, 2, 3]]
-            for idx in range(2 * self.args.method_num):
+            select_id_lists = select_list_all[:self.args.method_num - 1] # 7 - 1 = 6 in default
+            for idx in range(self.args.method_num - 1):
                 demo_id_list = [j for j in select_id_lists[idx]]
                 self.results_all.demo_id[str(idx)] = demo_id_list
         else:
@@ -378,7 +385,7 @@ class LOOPRAGBenchmarkProcessor:
         output_path = opt_file_path[:-2] + '.out' # .c -> .out
         
         # 编译尝试
-        compile_error = benchmark_compile(self.args.benchmark, opt_file_path, output_path)
+        compile_error = benchmark_compile(self.args.benchmark, opt_file_path, self.ori_dir, output_path)
         self.results_all.opt_codes[idx] = opt_code
         
         # 编译成功后testing
@@ -462,7 +469,7 @@ class LOOPRAGBenchmarkProcessor:
 
     def _save_retrieval_results(self):
         """保存retrieval结果"""
-        self.logger.info("Store retrieval results in", self.rag_examples_path)
+        self.logger.info(f"Store retrieval results in {self.rag_examples_path}")
         with open(self.rag_examples_path, 'w') as f:
             json.dump(self.results_retrieval, f)
 
@@ -472,16 +479,113 @@ def main(args):
     processor.process_all_benchmarks()
 
 if __name__ == "__main__":
-    # class Args:
-    #     benchmark = "polybench"
-    #     use_rag = True
-    #     reranking = "serial"
-    #     scoring = "weight"
-    #     llm = "deepseek-v3"
-    #     index_name = "polycoder"
-    #     rerag = True
-    #     es_host = ""
-    #     method_num = 3
     
-    # main(Args())
-    pass
+    def json_list(arg):
+        return json.loads(arg)
+    
+    argparser = argparse.ArgumentParser()
+    argparser.add_argument(
+        "-b", 
+        "--benchmark",
+        type=str,
+        default="polybench",
+        choices=["polybench", "lore", "tsvc"],
+    )
+    argparser.add_argument(
+        "-l",
+        "--exec_id_list",
+        type=json_list,
+        default='[]',
+        help="select certain ids of benchmark for testing",
+    )    
+    argparser.add_argument(
+        "--search_size", type=int, default=10, help="number of retrieval results from top n score. 10 in default"
+    )
+    argparser.add_argument(
+        "--example_num", type=int, default=3, help="TODO: only support fixed 3 now"
+    )    
+    argparser.add_argument(
+        "--method_num", type=int, default=7, help="number of generation results besides the final (TODO: select method_num from C(search_size, example_num) with final 1. Get 6 from C(10, 3) and final 1 as pass 7 in default)"
+    )
+    argparser.add_argument(
+        "--bound",
+        type=int,
+        default=None,
+        help="max length of optimized code or error info sent to llm(TODO: no such limit needed now)",
+    )
+    argparser.add_argument(
+        "--use_rag", 
+        action="store_true", 
+        help="use rag"
+    )
+    argparser.add_argument(
+        "-s", 
+        "--scoring", 
+        type=str,
+        default="bm25",
+        help="scoring methods for retrival (need --use_rag as prerequisite). LAScore:loop-aware, weight:loop-aware w/o bm25, bm25:bm25.", 
+        choices=["LAScore", "weight", "bm25"],
+    )
+    argparser.add_argument(
+        "--reranking", 
+        type=str,
+        default="serial",
+        help="reranking methods after retrival (need --use_rag as prerequisite). serial:first 3, hybrid:rerank+random choose 3.",
+        choices=["serial", "hybrid"],
+    )
+    argparser.add_argument(
+        "--rerag", 
+        action="store_true", 
+        help="reuse retrival result for fast re-experiment (need --use_rag as prerequisite)"
+    )
+    argparser.add_argument(
+        "--llm",
+        type=str,
+        default="gpt-4o",
+        help="choose llm. Deepseek-v3 means deepseek-v3-0324 and gpt-4o means gpt-4o-2024-08-06)",
+        choices=["gpt-4o", "deepseek-r1", "deepseek-v3"],
+    )
+    argparser.add_argument(
+        "--es_host", type=str, default="http://localhost:9200"
+    )
+    argparser.add_argument(
+        "-i", 
+        "--index_name", 
+        type=str, 
+        default="looprag", 
+        choices=["looprag", "colagen", "plcg"], 
+        help="TODO: choose another name for our loop generator, use 'looprag' temporarily"
+    )
+    argparser.add_argument(
+        "--redo", 
+        type = str,
+        default=None,
+        help="regenerate final or recheck the execution results",
+        choices=["refinal", "recheck"]
+    )
+    
+    args = argparser.parse_args()
+    
+    # 参数合法性校验
+    if args.example_num > args.search_size:
+        print(f"Error: --example_num ({args.example_num}) cannot be greater than --search_size ({args.search_size}).")
+        exit(1)
+
+    max_combinations = comb(args.search_size, args.example_num)
+    if args.method_num > max_combinations:
+        print(f"Error: --method_num ({args.method_num}) requires at least {args.method_num} combinations, "
+            f"but C({args.search_size}, {args.example_num}) = {max_combinations} is insufficient.")
+        exit(1)
+
+    if args.example_num <= 0 or args.search_size <= 0 or args.method_num <= 0:
+        print("Error: --search_size, --example_num, and --method_num must all be positive integers.")
+        exit(1)
+    
+    if args.redo == "refinal":
+        from LOOPRAG_refinal import main
+        main(args)
+    elif args.redo == "recheck":
+        from LOOPRAG_recheck import main
+        main(args)
+    else:
+        main(args)

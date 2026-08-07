@@ -60,4 +60,4 @@ for (int i = 0; i < docInfoSize; i++) { // for all stmt in example
         weight_score += getScoreWithDuplicates(queryInfoList[j], docInfoList[j], weights[j], penaltys[j]);
     }
 }
-return base_score + weight_score / queryInfoSize + _score;
+return base_score + weight_score / queryInfoSize + (params.include_bm25 ? _score : 0.0);

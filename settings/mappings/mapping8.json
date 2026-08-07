@@ -1,0 +1,68 @@
+{
+    "settings": {
+        "analysis": {
+            "tokenizer": {
+                "custom_code_tokenizer": {
+                    "type": "pattern",
+                    "pattern": "(\\d+\\.\\d*|\\d*\\.\\d+|\\d+|\\w+(?:\\[[^\\[\\]]+\\])+|\\w+|\\+\\+|--|[^\\w\\s])",
+                    "group": 1
+                }
+            },
+            "analyzer": {
+                "custom_code_analyzer": {
+                    "type": "custom",
+                    "tokenizer": "custom_code_tokenizer",
+                    "char_filter": [],
+                    "filter": []
+                }
+            }
+        }
+    },
+    "mappings": {
+        "properties": {
+            "code": {
+                "type": "text",
+                "analyzer": "custom_code_analyzer",
+                "similarity": "BM25"
+            },
+            "opt_code": {
+                "type": "text",
+                "analyzer": "custom_code_analyzer",
+                "similarity": "BM25"
+            },
+            "filename": {
+                "type": "keyword",
+                "ignore_above": 256
+            },
+            "info": {
+                "type": "nested",
+                "properties": {
+                    "schedule_const": {
+                        "type": "keyword"
+                    },
+                    "schedule_iterator": {
+                        "type": "keyword"
+                    },
+                    "indexes_const_dep_read": {
+                        "type": "keyword"
+                    },
+                    "indexes_nonzero_iterator_dep_read": {
+                        "type": "keyword"
+                    },
+                    "indexes_nonzero_iterator_nodep_read": {
+                        "type": "keyword"
+                    },
+                    "indexes_const_dep_write": {
+                        "type": "keyword"
+                    },
+                    "indexes_nonzero_iterator_dep_write": {
+                        "type": "keyword"
+                    },
+                    "indexes_nonzero_iterator_nodep_write": {
+                        "type": "keyword"
+                    }
+                }
+            }
+        }
+    }
+}

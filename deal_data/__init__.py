@@ -1,11 +1,29 @@
-import imp
-
-from .code_recombine import *
-from .testing import *
+﻿from .code_recombine import *
 from .data_deal import *
-from .query import *
 from .llm_response import *
 from .settings import *
-from .polybench_testing import *
-from .tsvc_testing import *
-from .lore_testing import *
+
+try:
+    from .testing import *
+except ImportError:
+    pass
+
+try:
+    from .query import *
+except ImportError:
+    pass
+
+try:
+    from .polybench_testing import *
+except ImportError:
+    pass
+
+try:
+    from .tsvc_testing import *
+except ImportError:
+    pass
+
+try:
+    from .lore_testing import *
+except ImportError:
+    pass

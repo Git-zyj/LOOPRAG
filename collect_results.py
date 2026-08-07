@@ -34,10 +34,10 @@ def min_time_extract(args, suffix):
     # # 组合成新路径
     # new_path = os.path.join(dirname, new_basename)
     
-    with open(f"experiment_results_all/{args.benchmark}/suffix_to_result_lists.json", "r") as f:
+    with open(f"experiment_logs/{args.benchmark}/suffix_to_result_lists.json", "r") as f:
         names = json.load(f)
     
-    results_path = f"./experiment_results_all/polybench/{names[suffix][-1]}/result_{suffix}_{names[suffix][-1]}.jsonl"
+    results_path = f"./experiment_logs/{args.benchmark}/{names[suffix][-1]}/result_{suffix}_{names[suffix][-1]}.jsonl"
     
     with open(results_path, "r") as f:
         for line in f:
@@ -54,9 +54,8 @@ def min_time_extract(args, suffix):
                 # print(f"{filename}_{suffix}:")
                 time_data[k] = cal_mean(v)
 
-            # 检查0-5是否全为inf
-            candidate_keys = ["0", "1", "2", "3", "4", "5"]
-            all_candidates_inf = all(np.isinf(time_data.get(k, 0)) for k in candidate_keys if k in time_data)
+            # 检查0-5和final是否全为inf
+            all_candidates_inf = all(np.isinf(time_data.get(k, 0)) for k in time_data)
 
             if all_candidates_inf:
                 # 如果所有候选值都是inf，则min_time固定为inf
@@ -141,7 +140,7 @@ if __name__ == "__main__":
     # suffix += llm_suffix_map.get(self.args.llm, "0")
     
     # index_suffix_map = {
-    #     "polycoder": "0",
+    #     "looprag": "0",
     #     "colagen": "1",
     # }
     

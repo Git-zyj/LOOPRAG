@@ -1,12 +1,10 @@
 from typing import Tuple, Union, List, Optional
 import subprocess
 import numpy as np
-import json
-import os
 
 # Constants
-EXEC_TIMES = 3  # 5 # for average mean calculation
-TIMEOUT = 120 # 60
+EXEC_TIMES = 5 # for average mean calculation
+TIMEOUT = 120
 COMPILER_OPTIONS = {
     'gcc': ['gcc', '-fopenmp', '-O3'],
     'gcc-15': ['gcc-15', '-fopenmp', '-O3'],

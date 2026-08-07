@@ -44,6 +44,8 @@ def lore_compile(file_path: str,
     
     cmd.extend(["-o", output_path])
     
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    print(' '.join(cmd))
     success, output = run_subprocess(cmd, timeout)
     if not success:
         return f"compile error: {output.returncode}" if output else f"{timeout}s timeout"
@@ -238,9 +240,4 @@ def lore_elemwise(opt_path: str,
 
 if __name__ == "__main__":
     # Example usage
-    flag = lore_elemwise(
-        "./lore/LORE_artificial/s000.check.c",
-        "./lore/LORE_artificial/s000_5.10120.c",
-        store_fail=True
-    )
-    print(f"Element-wise comparison result: {flag}")
+    pass
