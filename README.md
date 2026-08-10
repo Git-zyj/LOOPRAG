@@ -383,8 +383,8 @@ tables (Tables 1-7). The feedback numbers are computed from **all** runs recorde
 ## 8. Corpus Synthesis (plcg submodule)
 
 The synthesizer is integrated as a **git submodule**: `plcg/` points to the **PLCG** project
-([github.com/Git-zyj/PLCG](https://github.com/Git-zyj/PLCG)), pinned to the `v1.1.0` branch, which
-is the corpus-generation code of `v1.0.0` restructured so that its modified PLuTo
+([github.com/Git-zyj/PLCG](https://github.com/Git-zyj/PLCG)), pinned to the `ASPLOS26Summer`
+branch, which is the corpus-generation code of `v1.0.0` restructured so that its modified PLuTo
 (`plcg/Compilers/pluto_DA`) is itself a submodule of upstream
 [bondhugula/pluto](https://github.com/bondhugula/pluto) pinned to **0.11.4**
 (commit `182dcaa`). The LOOPRAG-specific PLuTo modifications are kept as
@@ -430,9 +430,9 @@ cd plcg
    fetch fails the script falls back to the vendored snapshot
    `plcg/third_party/pluto_DA_deps.tar.gz`;
 2. applies `plcg/patches/pluto_DA.patch` (custom-context + zyj-debug diagnostics);
-3. rewrites the hard-coded paths in the custom wrapper scripts
-   (`polycc_multiprocessing`, `inscop_multiprocessing`, ...);
-4. builds PLuTo (`./autogen.sh && ./configure && make`).
+3. builds PLuTo (`./autogen.sh && ./configure && make`);
+4. generates the multiprocessing-safe wrapper scripts from the freshly built
+   `polycc`/`inscop` (see below), so no hard-coded paths are shipped.
 
 The patch contains the complete set of modifications we identified against upstream pluto 0.11.4:
 
@@ -444,9 +444,18 @@ The patch contains the complete set of modifications we identified against upstr
 - `src/pluto_codegen_if.c` -- turns context equalities into inequalities for the custom context;
 - `src/program.c` -- polylib-format dependency/domain printing and option initialization;
 - `src/constraints.c`, `src/framework.c` -- debug comments only;
-- `inscop` (multiprocessing-safe) and the new `inscop_multiprocessing`,
-  `inscop_multiprocessing_copy`, `polycc_multiprocessing` wrapper scripts;
 - `src/test_libpluto.c` removed.
+
+The pipeline needs two extra wrapper scripts that are **not** part of the patch:
+
+- `polycc_multiprocessing` -- the built `polycc` plus the multiprocessing delta
+  (unique per-run temp files and `--tile/--nointratileopt/--innerpar/--nofuse/--maxfuse`
+  option handling); paths are inherited from the `configure`-generated `polycc`;
+- `inscop_multiprocessing` -- the multiprocessing-safe rewrite of `inscop`
+  (unique `.body.c` temp file, include/init handling), which contains no absolute paths.
+
+`setup_pluto_DA.sh` step 4 runs `plcg/scripts/make_multiprocessing_wrappers.py`, which derives
+`polycc_multiprocessing` from the built `polycc` and writes `inscop_multiprocessing`.
 
 ### Reproducing the corpus
 
@@ -471,8 +480,8 @@ randomized (seed 0) and depends on the compiler toolchain, a re-run reproduces t
 generation process and parameterization but not necessarily the byte-identical 135,364-file
 set; the shipped corpus is the one used for the paper.
 
-> The `plcg` submodule pins the `v1.1.0` branch of PLCG. Before the repository is cloned by
-> others, push `plcg` (branch `v1.1.0`) to GitHub so the pinned commit is reachable.
+> The `plcg` submodule pins the `ASPLOS26Summer` branch of PLCG. Before the repository is cloned
+> by others, push `plcg` (branch `ASPLOS26Summer`) to GitHub so the pinned commit is reachable.
 
 ## 9. Paper Experiment Settings
 
