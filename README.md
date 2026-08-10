@@ -127,6 +127,16 @@ experiment_logs/                            # Raw JSONL experiment results (pape
 data/reference_results/                     # One example raw result (polybench 081301)
 ```
 
+The benchmark sources come from third-party projects and keep their own licenses:
+
+- **PolyBench/C 4.2**: <http://polybench.sourceforge.net> (L.-N. Pouchet and T. Yuki).
+- **TSVC**: <https://github.com/UoB-HPC/TSVC_2> (University of Bristol HPC Group, updated C
+  version of the TSVC suite; originally D. Callahan, J. Dongarra, and A. Levine,
+  *Supercomputing '88*).
+- **LORE**: the authors' project website <https://vectorization.computer> (Z. Chen et al.,
+  "LORE: A loop repository for the evaluation of compilers," IISWC 2017; the site may not always
+  be reachable, an archival copy is available via the Wayback Machine).
+
 Verify the extraction with `python scripts/check_data.py` (80 required paths).
 The licensing of the package and its third-party components (PolyBench/TSVC/LORE and
 PLuTo-derived outputs) is documented in [LICENSES.md](LICENSES.md), which is included in the
@@ -134,7 +144,7 @@ Zenodo upload.
 
 > `experiment_logs/` contains the raw results of the paper's runs and can be used to verify the
 > collection pipeline without re-running the LLM experiments. `data/reference_results/` keeps one
-> example raw result (PolyBench, suffix `10120`) for reference; the final tables and figures used
+> example raw result (PolyBench run `081301`, experiment id `10120`) for reference; the final tables and figures used
 > in the paper are reproduced from `compare_results/time_*_250813.csv` and
 > `evaluation_results/*_250818.*.json` (see Section 7).
 

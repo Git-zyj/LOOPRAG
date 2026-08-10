@@ -27,16 +27,19 @@ reproduction purposes only.
 
 ### TSVC (`tsvc/`)
 
-- Based on: D. Callahan, J. Dongarra, and A. Levine, "Vectorizing compilers: a test suite and
-  results," in *Supercomputing '88*, 1988.
-- The codelets are distributed without an explicit license statement in the source files.
+- Source: <https://github.com/UoB-HPC/TSVC_2> (University of Bristol HPC Group, "Updated C
+  version of the Test Suite for Vectorising Compilers"), based on D. Callahan, J. Dongarra, and
+  A. Levine, "Vectorizing compilers: a test suite and results," in *Supercomputing '88*, 1988.
+- The TSVC_2 repository does not ship a license file; it is redistributed here for research use
+  with attribution.
 
 ### LORE (`lore/`)
 
 - Authors: Zhi Chen et al., "LORE: A loop repository for the evaluation of compilers," IISWC 2017.
-- Source: <https://github.com/zhengyang92/LORE>
+- Source: the authors' project website <https://vectorization.computer> (may not always be
+  reachable; an archival copy is available via the Wayback Machine).
 - The distributed copy contains no license file; please verify the terms against the original
-  repository before any use beyond research reproduction.
+  website before any use beyond research reproduction.
 
 ### PLuTo-derived optimized code (in `looprag_135364.json` / `colagen_135364.json`)
 
