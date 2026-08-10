@@ -93,7 +93,16 @@ uses different executable names, adjust that dictionary.
 The repository intentionally does **not** track data files in Git. The dataset package is released
 separately on Zenodo: **TODO: replace with the Zenodo DOI/URL**.
 
-Download the archive and extract it inside the repository root so that the following paths exist:
+Package the data with:
+
+```bash
+./scripts/package_zenodo.sh dist                 # creates the Zenodo archives + SHA256SUMS
+```
+
+The script produces three archives (`looprag_benchmarks_*`, `looprag_corpora_*`,
+`looprag_results_*`) and optionally includes the complete raw paper runs
+(`experiment_results_all_2507.zip`) for the feedback analysis. Download them from Zenodo and
+extract all archives inside the repository root so that the following paths exist:
 
 ```text
 polybench/                          # PolyBench 4.2 source tree (30 kernels + utilities/)
@@ -117,6 +126,8 @@ evaluation_results/                         # Re-measured timings for figures (2
 experiment_logs/                            # Raw JSONL experiment results (paper runs)
 data/reference_results/                     # One example raw result (polybench 081301)
 ```
+
+Verify the extraction with `python scripts/check_data.py` (80 required paths).
 
 > `experiment_logs/` contains the raw results of the paper's runs and can be used to verify the
 > collection pipeline without re-running the LLM experiments. `data/reference_results/` keeps one
