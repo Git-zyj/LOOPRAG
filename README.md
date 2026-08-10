@@ -128,6 +128,9 @@ data/reference_results/                     # One example raw result (polybench 
 ```
 
 Verify the extraction with `python scripts/check_data.py` (80 required paths).
+The licensing of the package and its third-party components (PolyBench/TSVC/LORE and
+PLuTo-derived outputs) is documented in [LICENSES.md](LICENSES.md), which is included in the
+Zenodo upload.
 
 > `experiment_logs/` contains the raw results of the paper's runs and can be used to verify the
 > collection pipeline without re-running the LLM experiments. `data/reference_results/` keeps one

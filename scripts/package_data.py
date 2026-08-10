@@ -42,6 +42,13 @@ def main():
     date_s = date.today().strftime("%Y%m%d")
     produced = []
 
+    notices = os.path.join(ROOT, "LICENSES.md")
+    if os.path.isfile(notices):
+        dst = os.path.join(args.output, "LICENSES.md")
+        shutil.copy2(notices, dst)
+        produced.append(dst)
+        print(f"[add ] LICENSES.md")
+
     def make(name, rels):
         path = os.path.join(args.output, name)
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
