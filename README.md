@@ -55,7 +55,7 @@ Each benchmark item goes through:
 | `collect_results.py` | Merges original, PLuTo, and LOOPRAG timings into a CSV table. |
 | `pluto_code_gen.py` | (Optional) regenerates PLuTo-optimized codes with a local Pluto installation. |
 | `evaluation.ipynb` | Reproduces the paper figures and tables from the experiment outputs (Section 7). |
-| `plcg/` | Submodule: the PLCG code synthesizer (v1.1.0) with its patched pluto_DA (Section 8). |
+| `plcg/` | Submodule: the PLCG code synthesizer (ASPLOS26Summer) with its patched pluto_DA (Section 8). |
 | `deal_data/` | Compilation/execution, retrieval, LLM, and prompt helper functions. |
 | `log/` | JSON-logging helpers used by `LOOPRAG.py`. |
 | `settings/mappings/mapping8.json` | Elasticsearch index mapping (custom code tokenizer + BM25 similarity). |
@@ -444,7 +444,6 @@ The patch contains the complete set of modifications we identified against upstr
 - `src/pluto_codegen_if.c` -- turns context equalities into inequalities for the custom context;
 - `src/program.c` -- polylib-format dependency/domain printing and option initialization;
 - `src/constraints.c`, `src/framework.c` -- debug comments only;
-- `src/test_libpluto.c` removed.
 
 The pipeline needs two extra wrapper scripts that are **not** part of the patch:
 
