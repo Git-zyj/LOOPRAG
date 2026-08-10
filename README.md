@@ -55,6 +55,7 @@ Each benchmark item goes through:
 | `collect_results.py` | Merges original, PLuTo, and LOOPRAG timings into a CSV table. |
 | `pluto_code_gen.py` | (Optional) regenerates PLuTo-optimized codes with a local Pluto installation. |
 | `evaluation.ipynb` | Reproduces the paper figures and tables from the experiment outputs (Section 7). |
+| `plcg/` | Submodule: the PLCG code synthesizer (v1.1.0) with its patched pluto_DA (Section 8). |
 | `deal_data/` | Compilation/execution, retrieval, LLM, and prompt helper functions. |
 | `log/` | JSON-logging helpers used by `LOOPRAG.py`. |
 | `settings/mappings/mapping8.json` | Elasticsearch index mapping (custom code tokenizer + BM25 similarity). |
@@ -379,11 +380,18 @@ The printed tables (pass@k, average speedups, improvement ratios) correspond to 
 tables (Tables 1-7). The feedback numbers are computed from **all** runs recorded in
 `experiment_logs`; they may shift slightly if runs are added or removed.
 
-## 8. Corpus Synthesis (plcg v1.0.0)
+## 8. Corpus Synthesis (plcg submodule)
 
-The retrieval corpus `data/raw_data/looprag_135364.json` (135,364 examples) is synthesized by the
-**PLCG** project at tag **v1.0.0** ([github.com/Git-zyj/PLCG](https://github.com/Git-zyj/PLCG)).
-The pipeline corresponds to the current LOOPRAG code-synthesis workflow:
+The synthesizer is integrated as a **git submodule**: `plcg/` points to the **PLCG** project
+([github.com/Git-zyj/PLCG](https://github.com/Git-zyj/PLCG)), pinned to the `v1.1.0` branch, which
+is the corpus-generation code of `v1.0.0` restructured so that its modified PLuTo
+(`plcg/Compilers/pluto_DA`) is itself a submodule of upstream
+[bondhugula/pluto](https://github.com/bondhugula/pluto) pinned to **0.11.4**
+(commit `182dcaa`). The LOOPRAG-specific PLuTo modifications are kept as
+`plcg/patches/pluto_DA.patch` and applied by a script.
+
+The retrieval corpus `data/raw_data/looprag_135364.json` (135,364 examples) shipped with this
+repository was synthesized by the PLCG `v1.0.0` pipeline:
 
 1. `random_generation.py` (option 2) -- parameter-driven synthesis: 34,992 parameter
    combinations (loop depth, statement count, schedule, bounds, arrays, dependencies) x multiple
@@ -407,10 +415,46 @@ The pipeline corresponds to the current LOOPRAG code-synthesis workflow:
 versions in the corpus (verified: `--custom-context` is implemented in
 `Compilers/pluto_DA/src/main.c`).
 
-To regenerate the corpus, build `Compilers/pluto_DA` (plus `clan`/`candl`), then run the five
-steps above. Because generation is randomized (seed 0) and depends on the compiler toolchain, a
+### Setting up the pluto submodule
+
+```bash
+git submodule update --init --recursive          # from the repository root
+cd plcg
+./scripts/setup_pluto_DA.sh                      # patch + deps + build
+```
+
+`setup_pluto_DA.sh`:
+
+1. initializes the nested pluto 0.11.4 dependencies (`clan`/`candl`/`cloog-isl`/`isl`/...);
+   some of the pinned commits live on `repo.or.cz` and are no longer advertised, so if the
+   fetch fails the script falls back to the vendored snapshot
+   `plcg/third_party/pluto_DA_deps.tar.gz`;
+2. applies `plcg/patches/pluto_DA.patch` (custom-context + zyj-debug diagnostics);
+3. rewrites the hard-coded paths in the custom wrapper scripts
+   (`polycc_multiprocessing`, `inscop_multiprocessing`, ...);
+4. builds PLuTo (`./autogen.sh && ./configure && make`).
+
+The patch contains the complete set of modifications we identified against upstream pluto 0.11.4:
+
+- `include/pluto/libpluto.h` -- new `customSchedule` and `customcontext` options
+  (the committed v1.0.0 copy was missing a semicolon on `customcontext`; the patch fixes it);
+- `src/main.c` -- `customScheduling()` (.trans file), `get_params_info()` (parameter bounds from
+  `<file>.h`), the `--custom-schedule` / `--custom-context` CLI flags, and `[zyj-debug]`
+  before/after transformation diagnostics;
+- `src/pluto_codegen_if.c` -- turns context equalities into inequalities for the custom context;
+- `src/program.c` -- polylib-format dependency/domain printing and option initialization;
+- `src/constraints.c`, `src/framework.c` -- debug comments only;
+- `inscop` (multiprocessing-safe) and the new `inscop_multiprocessing`,
+  `inscop_multiprocessing_copy`, `polycc_multiprocessing` wrapper scripts;
+- `src/test_libpluto.c` removed.
+
+To regenerate the corpus, build `plcg/Compilers/pluto_DA` as above, then run the five steps of
+the pipeline. Because generation is randomized (seed 0) and depends on the compiler toolchain, a
 re-run reproduces the same generation process and parameterization but not necessarily the
 byte-identical 135,364-file set; the shipped corpus is the one used for the paper.
+
+> The `plcg` submodule pins the `v1.1.0` branch of PLCG. Before the repository is cloned by
+> others, push `plcg` (branch `v1.1.0`) to GitHub so the pinned commit is reachable.
 
 ## 9. Paper Experiment Settings
 
