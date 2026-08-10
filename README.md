@@ -448,10 +448,28 @@ The patch contains the complete set of modifications we identified against upstr
   `inscop_multiprocessing_copy`, `polycc_multiprocessing` wrapper scripts;
 - `src/test_libpluto.c` removed.
 
-To regenerate the corpus, build `plcg/Compilers/pluto_DA` as above, then run the five steps of
-the pipeline. Because generation is randomized (seed 0) and depends on the compiler toolchain, a
-re-run reproduces the same generation process and parameterization but not necessarily the
-byte-identical 135,364-file set; the shipped corpus is the one used for the paper.
+### Reproducing the corpus
+
+After `setup_pluto_DA.sh` succeeds, regenerate the corpus with:
+
+```bash
+cd plcg
+./scripts/build_corpus.sh     # option-2 synthesis -> pluto_DA -> classification -> corpus
+```
+
+`build_corpus.sh` runs the four stages with consistent paths (this fixes the hard-coded
+`/home/zyj/...` path that existed in the original `classifier.py`):
+
+1. `random_generation.py --option 2` -- 34,992 parameter combinations x random instances;
+2. `optimization_and_analysis.py -dp ./poly_code -op . -pp ./Compilers/pluto_DA` -- PLuTo
+   optimization + dataflow reports;
+3. `classifier.py --target_path .` -- loop-transformation detection;
+4. `rag_preparation.py -dp . -op . -d looprag` -- corpus JSON (`looprag_<N>.json`).
+
+Copy the produced `looprag_*.json` into `LOOPRAG/data/raw_data/`. Because generation is
+randomized (seed 0) and depends on the compiler toolchain, a re-run reproduces the same
+generation process and parameterization but not necessarily the byte-identical 135,364-file
+set; the shipped corpus is the one used for the paper.
 
 > The `plcg` submodule pins the `v1.1.0` branch of PLCG. Before the repository is cloned by
 > others, push `plcg` (branch `v1.1.0`) to GitHub so the pinned commit is reachable.
