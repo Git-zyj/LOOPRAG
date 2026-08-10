@@ -70,26 +70,6 @@ class LOOPRAGBenchmarkProcessorRecheck(LOOPRAGBenchmarkProcessor):
 
         self._record_results()
 
-    def _equivalence_checking(self, idx: str, ori_sum: str):
-        basename = self.results_all.benchmark_basename
-        print(f"equivalence checking for {basename}_{idx}")
-
-        exec_path = os.path.join(self.opt_dir, f"{basename}_{idx}.{self.suffix}.out")
-        (
-            self.results_all.pass_exec[idx],
-            self.results_all.pass_checksum[idx],
-            self.results_all.exec_time_all[idx],
-        ) = benchmark_checksum(self.args.benchmark, exec_path, ori_sum)
-
-        if self.results_all.pass_checksum[idx]:
-            opt_file_path = os.path.join(self.opt_dir, f"{basename}_{idx}.{self.suffix}.c")
-            self.results_all.pass_checkelem[idx] = benchmark_elemwise(self.args.benchmark, opt_file_path)
-
-            if not self.results_all.pass_checkelem[idx]:
-                self.results_all.exec_time_all[idx] = [float("inf")]
-        else:
-            self.results_all.pass_checkelem[idx] = False
-
     def _record_results(self):
         """Append the (updated) result for one benchmark."""
         with open(self.result_record_path, "a") as f:

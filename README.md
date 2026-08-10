@@ -54,6 +54,7 @@ Each benchmark item goes through:
 | `count_opttime.py` | Re-measures the selected optimized codes with other compilers (e.g., Clang, ICX). |
 | `collect_results.py` | Merges original, PLuTo, and LOOPRAG timings into a CSV table. |
 | `pluto_code_gen.py` | (Optional) regenerates PLuTo-optimized codes with a local Pluto installation. |
+| `evaluation.ipynb` | Reproduces the paper figures and tables from the experiment outputs (Section 7). |
 | `deal_data/` | Compilation/execution, retrieval, LLM, and prompt helper functions. |
 | `log/` | JSON-logging helpers used by `LOOPRAG.py`. |
 | `settings/mappings/mapping8.json` | Elasticsearch index mapping (custom code tokenizer + BM25 similarity). |
@@ -111,17 +112,16 @@ data/rag_result/                            # Precomputed retrieval results (for
 ori_result/                                 # Original benchmark timings per compiler
 pluto_result/                               # PLuTo timings
 compare_results/                            # Collected CSV tables
+evaluation_results/                         # Re-measured timings for figures (250818 series)
 experiment_logs/                            # Raw JSONL experiment results (paper runs)
-data/reference_results/                     # Complete raw JSONL results of the paper's runs
-                                            # (July 2025, old experiment_results_all layout)
+data/reference_results/                     # One example raw result (polybench 081301)
 ```
 
 > `experiment_logs/` contains the raw results of the paper's runs and can be used to verify the
-> collection pipeline without re-running the LLM experiments. `experiment_logs/` holds complete
-> runs for LORE and recent (partial) runs for PolyBench/TSVC; the complete July 2025 paper runs
-> for all three suites and all reported configurations are archived under
-> `data/reference_results/experiment_results_all_2507/`. The final tables used in the paper are
-> `compare_results/time_*_2508*.csv`.
+> collection pipeline without re-running the LLM experiments. `data/reference_results/` keeps one
+> example raw result (PolyBench, suffix `10120`) for reference; the final tables and figures used
+> in the paper are reproduced from `compare_results/time_*_250813.csv` and
+> `evaluation_results/*_250818.*.json` (see Section 7).
 
 ## 5. Configuration
 
@@ -265,6 +265,21 @@ Repeat the same commands with `--benchmark tsvc` and `--benchmark lore`. Use `--
 to run a small subset first. Use `--rerag` to reuse the retrieval results cached in
 `data/rag_result/` and skip Elasticsearch.
 
+### Correctness checking method (`--check_method`)
+
+Every generated candidate is validated after compilation. The validation method is selected with
+`--check_method`:
+
+| value | validation | cost |
+| --- | --- | --- |
+| `both` (default) | checksum + element-wise comparison | most expensive, full paper workflow |
+| `checksum` | checksum comparison only | faster; skips element-wise runs |
+| `checkelem` | element-wise comparison only | checksum is not enforced |
+
+Use `both` for a full-fidelity reproduction of the paper. If runtime is a concern, `checksum` is a
+reasonable approximation: it validates the checksum of the output arrays and measures timing,
+skipping the element-wise recompilation/execution passes.
+
 Results are written to:
 
 ```text
@@ -315,7 +330,89 @@ merges the original (gcc/clang/icx) and PLuTo timings with the LOOPRAG candidate
 configurations it looks up; the exact suffix list is defined in the `options` list at the bottom
 of the script.
 
-## 7. Paper Experiment Settings
+## 7. Reproducing Paper Figures and Tables
+
+[`evaluation.ipynb`](evaluation.ipynb) is the script used to compute the figures and tables of the
+paper from the experiment outputs. It is an organized version of the revision notebook
+(`looprag_full/revision/evaluation.ipynb`) with the data versions fixed to the ones used in the
+paper.
+
+### Requirements
+
+```bash
+pip install jupyter matplotlib
+```
+
+### Data used by the notebook
+
+The notebook reads (all included in the dataset archive):
+
+- `compare_results/time_<benchmark>_250813.csv` -- collected timing tables (`date = "250813"`)
+- `evaluation_results/<benchmark>_101{0,2}0_250818.{clang-20,icx,clang-9,gcc-15}.json` --
+  optimized-code timings re-measured on 250818 (`compilers_date = "250818"`)
+- `ori_result/<benchmark>_ori_time.{gcc-15_graphite,clang-20_polly,clang-9,cpf}.json` --
+  compiler baseline timings
+- `experiment_logs/` -- raw JSONL results for the feedback analysis (Section 6.4.3)
+- `evaluation_results/f2_<benchmark>` -- benchmark subsets for the per-benchmark speedup figure
+
+### Run
+
+Open the notebook with Jupyter and execute the cells top to bottom, or run it headlessly:
+
+```bash
+jupyter nbconvert --to notebook --execute evaluation.ipynb --output evaluation_executed.ipynb
+```
+
+Figures are written to `figures_new/`:
+
+| file | content | paper section |
+| --- | --- | --- |
+| `f6.1.1.png` | % faster than base LLMs | 6.1.2 / Fig. 7 |
+| `f6.1.1+.png` | per-benchmark speedups (log2) | Fig. 2 style |
+| `f6.1.2.png` | % faster vs compilers (Graphite/Polly/ICX/Perspective) | 6.1.1 / Fig. 6 |
+| `f6.3.png` | % faster than PLuTo | 6.3 / Fig. 8 |
+| `f6.2.1.png` | LOOPRAG corpus vs COLA-Gen corpus | 6.4.1 / Fig. 10 |
+| `f6.2.2.png` | loop-aware vs BM25 / Weighted Score | 6.4.2 / Fig. 11 |
+| `f6.2.3.png` | feedback improvement | 6.4.3 / Fig. 12 |
+
+The printed tables (pass@k, average speedups, improvement ratios) correspond to the paper's
+tables (Tables 1-7). The feedback numbers are computed from **all** runs recorded in
+`experiment_logs`; they may shift slightly if runs are added or removed.
+
+## 8. Corpus Synthesis (plcg v1.0.0)
+
+The retrieval corpus `data/raw_data/looprag_135364.json` (135,364 examples) is synthesized by the
+**PLCG** project at tag **v1.0.0** ([github.com/Git-zyj/PLCG](https://github.com/Git-zyj/PLCG)).
+The pipeline corresponds to the current LOOPRAG code-synthesis workflow:
+
+1. `random_generation.py` (option 2) -- parameter-driven synthesis: 34,992 parameter
+   combinations (loop depth, statement count, schedule, bounds, arrays, dependencies) x multiple
+   random instances, following the paper's parameter-driven method (Section 4.1, Algorithm 1).
+   Filenames encode the parameters, e.g. `4316312222_5`.
+2. `code_generator.py` -- renders each parameter model as a PolyBench-style C program with an
+   annotated SCoP (`#pragma scop` / `#pragma endscop`).
+3. `loop_transformation_classifier/optimization_and_analysis.py` -- runs the modified PLuTo
+   (`Compilers/pluto_DA`) with `-q --tile --parallel --custom-context --nocloogbacktrack` (the
+   paper's PLuTo options; `--custom-context` is the modification for global-parameter handling)
+   and stores the CLooG output plus the dataflow (`clan`/`candl`) report.
+4. `loop_transformation_classifier/classifier.py` -- detects which loop transformations
+   (tiling, interchange, skewing, fusion, distribution, shifting) were applied.
+5. `loop_transformation_classifier/rag_preparation.py` -- selects examples that trigger
+   valuable transformations (interchange/skewing/fusion/distribution/shifting, up to 4 per
+   parameter combination) and builds the JSON corpus with fields
+   `{filename, code, opt_code, info}`, where `info` is the per-statement loop-feature vector
+   (schedule + array-index features) used by the Elasticsearch index and `weighted_methods.java`.
+
+`Compilers/pluto_DA` at v1.0.0 is the exact modified PLuTo used to generate the optimized
+versions in the corpus (verified: `--custom-context` is implemented in
+`Compilers/pluto_DA/src/main.c`).
+
+To regenerate the corpus, build `Compilers/pluto_DA` (plus `clan`/`candl`), then run the five
+steps above. Because generation is randomized (seed 0) and depends on the compiler toolchain, a
+re-run reproduces the same generation process and parameterization but not necessarily the
+byte-identical 135,364-file set; the shipped corpus is the one used for the paper.
+
+## 9. Paper Experiment Settings
 
 - **Benchmarks**: PolyBench (30, `EXTRALARGE_DATASET`), TSVC (84, default sizes, `__attribute__((pure))`
   dummy), LORE (49, manually set parameters).
@@ -327,7 +424,7 @@ of the script.
 - **Correctness**: checksum + element-wise comparison over mutated initializations
   (mutation/coverage/differential testing).
 
-## 8. Notes and Troubleshooting
+## 10. Notes and Troubleshooting
 
 - Timing is machine-sensitive. Use the same machine and pin CPU frequency if you compare numbers
   against the paper.
@@ -336,5 +433,7 @@ of the script.
 - `LOOPRAG.py` loads `ori_result/<benchmark>_ori_time.gcc-15.json`; run
   `count_oritime_and_checksum.py --compiler gcc-15` if that file is missing or stale.
 - The retrieval corpus is large (578 MB); give Elasticsearch enough memory and disk.
+- `--check_method checksum` skips the element-wise validation; use `both` (the default) when
+  reproducing the paper's pass@k/validity numbers.
 - All scripts use paths relative to the repository root and are intended to run on Linux.
 - The code is released for research purposes. The paper itself is CC-BY 4.0.

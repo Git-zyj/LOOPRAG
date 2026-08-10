@@ -395,25 +395,46 @@ class LOOPRAGBenchmarkProcessor:
         return compile_error
 
     def _equivalence_checking(self, idx: str, ori_sum: str):
-        """处理编译成功的情况，进行check sum和element，并修改results_all"""
+        """处理编译成功的情况，进行 check sum 和 element 检查，并修改 results_all。
+
+        正确性比对方法由 --check_method 控制：
+          - both:      checksum + element-wise（论文默认，全流程复现）
+          - checksum:  仅 checksum（更快，适合时间有限的复现）
+          - checkelem: 仅 element-wise（不强制 checksum）
+        """
         basename = self.results_all.benchmark_basename
         print(f"equivalence checking for {basename}_{idx}")
-        # 执行并检查结果
         exec_path = os.path.join(self.opt_dir, f"{basename}_{idx}.{self.suffix}.out")
+
+        if self.args.check_method == "checkelem":
+            # 仅 element-wise：直接测量执行时间，不用 checksum 卡时间
+            (
+                self.results_all.pass_exec[idx],
+                _,
+                self.results_all.exec_time_all[idx],
+            ) = benchmark_checksum(self.args.benchmark, exec_path, ori_sum=None)
+            self.results_all.pass_checksum[idx] = True  # 不强制 checksum
+            opt_file_path = os.path.join(self.opt_dir, f"{basename}_{idx}.{self.suffix}.c")
+            self.results_all.pass_checkelem[idx] = benchmark_elemwise(self.args.benchmark, opt_file_path)
+            if self.results_all.pass_checkelem[idx] == False:
+                self.results_all.exec_time_all[idx] = [np.inf]
+            return
+
         (
             self.results_all.pass_exec[idx],
             self.results_all.pass_checksum[idx],
-            self.results_all.exec_time_all[idx]
+            self.results_all.exec_time_all[idx],
         ) = benchmark_checksum(self.args.benchmark, exec_path, ori_sum)
 
         if self.results_all.pass_checksum[idx] == True:
-            # 元素级检查
-            
-            opt_file_path = os.path.join(self.opt_dir, f"{basename}_{idx}.{self.suffix}.c")
-            self.results_all.pass_checkelem[idx] = benchmark_elemwise(self.args.benchmark, opt_file_path)
-        
-            if self.results_all.pass_checkelem[idx] == False:
-                self.results_all.exec_time_all[idx] = [np.inf]
+            if self.args.check_method == "both":
+                # 元素级检查
+                opt_file_path = os.path.join(self.opt_dir, f"{basename}_{idx}.{self.suffix}.c")
+                self.results_all.pass_checkelem[idx] = benchmark_elemwise(self.args.benchmark, opt_file_path)
+                if self.results_all.pass_checkelem[idx] == False:
+                    self.results_all.exec_time_all[idx] = [np.inf]
+            else:  # checksum only
+                self.results_all.pass_checkelem[idx] = True  # 不强制 element-wise
         else:
             self.results_all.pass_checkelem[idx] = False
             
@@ -537,6 +558,15 @@ if __name__ == "__main__":
         "--rerag", 
         action="store_true", 
         help="reuse retrival result for fast re-experiment (need --use_rag as prerequisite)"
+    )
+    argparser.add_argument(
+        "--check_method",
+        type=str,
+        default="both",
+        choices=["both", "checksum", "checkelem"],
+        help="correctness checking method: 'both' (checksum + element-wise, default), "
+             "'checksum' (checksum only, faster), 'checkelem' (element-wise only). "
+             "Use 'both' for the full paper reproduction.",
     )
     argparser.add_argument(
         "--llm",

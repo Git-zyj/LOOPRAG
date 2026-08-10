@@ -31,6 +31,9 @@ __pycache__/
 *.zip
 *.log
 *.ipynb
+!evaluation.ipynb
+figures/
+figures_new/
 tmp/
 .vscode/
 .idea/
