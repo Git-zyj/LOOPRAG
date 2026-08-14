@@ -1,0 +1,13 @@
+# Keep the Docker build context small: the repository (including the data
+# extracted from Zenodo) is mounted at runtime, not copied into the image.
+.git/
+data/
+experiment_results/
+dist/
+figures_new/
+logs/
+plcg/
+__pycache__/
+*.pyc
+*.out
+*.log

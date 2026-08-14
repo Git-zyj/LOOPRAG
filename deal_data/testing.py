@@ -6,12 +6,13 @@ from .lore_testing import *
 from .tsvc_testing import *
 from .settings import *
 
-def benchmark_compile(benchmark: str, file_path: str, ori_path:str, output_path: str) -> Optional[str]:
+def benchmark_compile(benchmark: str, file_path: str, ori_path:str, output_path: str,
+                      header_path: Optional[str] = None) -> Optional[str]:
     """Compile benchmark code based on the benchmark suite."""
     compile_functions = {
         "polybench": lambda: polybench_compile(
             file_path=file_path,
-            header_path=os.path.dirname(file_path),
+            header_path=header_path or os.path.dirname(file_path),
             polybench_header_path=os.path.join(ori_path, "utilities"),
             output_path=output_path
         ),

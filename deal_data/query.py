@@ -85,4 +85,4 @@ def retrieval_process(
         res = es.search(index=index_name, body=search_query, request_timeout=120)
         return res["hits"]["hits"]
     except Exception:
-        raise ValueError("ES search retrieve failed.")
+        raise ValueError("ES search retrieve failed.") from e

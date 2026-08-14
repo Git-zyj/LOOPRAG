@@ -50,7 +50,7 @@ class OriBenchmarkProcessor:
                     time_filename: str):
         """保存处理结果"""
         # 保存时间数据
-        time_dir = Path("./ori_result")
+        time_dir = Path(f"./experiment_results/{time_filename}")
         time_dir.mkdir(exist_ok=True)
         
         time_file = time_dir / f"{time_filename}_ori_time.{self.config['suffix']}.json"
@@ -89,7 +89,7 @@ class OriBenchmarkProcessor:
 def process_polybench(config: Dict[str, Any]):
     """处理 polybench 数据集"""
     processor = OriBenchmarkProcessor(config)
-    ori_dir = "./polybench"
+    ori_dir = "./data/raw_data/benchmark/polybench"
     out_dir = "experiment_results/polybench"
     rag_query_path = "./data/raw_data/rag_polybench_30.json"
     
@@ -119,7 +119,7 @@ def process_polybench(config: Dict[str, Any]):
 def process_tsvc(config: Dict[str, Any]):
     """处理 tsvc 数据集"""
     processor = OriBenchmarkProcessor(config)
-    ori_dir = "./tsvc/cfiles"
+    ori_dir = "./data/raw_data/benchmark/tsvc/cfiles"
     out_dir = "experiment_results/tsvc"
     rag_query_path = "./data/raw_data/rag_tsvc_84.json"
     
@@ -146,8 +146,8 @@ def process_tsvc(config: Dict[str, Any]):
 def process_lore(config: Dict[str, Any]):
     """处理 lore 数据集"""
     processor = OriBenchmarkProcessor(config)
-    ori_dir = "./lore/LORE_artificial"
-    out_dir = "experiment_results/LORE_artificial"
+    ori_dir = "./data/raw_data/benchmark/LORE_artificial"
+    out_dir = "experiment_results/lore"
     rag_query_path = "./data/raw_data/rag_lore_49.json"
     
     with open(rag_query_path) as f:

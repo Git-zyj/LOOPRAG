@@ -1,0 +1,18 @@
+# LOOPRAG pipeline
+numpy>=1.24
+pandas>=1.5
+openai>=1.0
+elasticsearch>=7.13,<8
+
+# evaluation.ipynb (figures and tables)
+jupyter>=1.0
+ipykernel>=6
+matplotlib>=3.7
+
+# plcg corpus synthesizer (README Section 8)
+scipy>=1.8
+dataclasses_json>=0.5
+
+# plcg classifier (README Section 8)
+tree_sitter>=0.25
+tree_sitter_c>=0.24

@@ -22,14 +22,15 @@ class LOOPRAGBenchmarkProcessor:
     
     def __init__(self, args):
         self.args = args
-        self.today = datetime.datetime.now().strftime('%m%d%H')
+        # YYMMDDHH: include the year so runs from different years never collide.
+        self.today = datetime.datetime.now().strftime('%y%m%d%H')
         
         # 初始化路径
         self._setup_paths()
         os.makedirs(self.opt_dir, exist_ok=True)
         
         # 结果目录
-        self.results_dir = f"./experiment_logs/{self.args.benchmark}/{self.today}"
+        self.results_dir = f"./experiment_results/{self.args.benchmark}/logs/{self.today}"
         os.makedirs(self.results_dir, exist_ok=True)
         
         # 生成文件后缀标识
@@ -60,11 +61,11 @@ class LOOPRAGBenchmarkProcessor:
         """设置基础路径配置(ori, info, opt)"""
         benchmark = self.args.benchmark
         if benchmark == 'polybench':
-            self.ori_dir, self.info_path, self.opt_dir = "./polybench", "./data/raw_data/rag_polybench_30_ori.json", "./polybench"
+            self.ori_dir, self.info_path, self.opt_dir = "./data/raw_data/benchmark/polybench", "./data/raw_data/rag_polybench_30_ori.json", "./experiment_results/polybench/opt_files"
         elif benchmark == "tsvc":
-            self.ori_dir, self.info_path, self.opt_dir = "./tsvc/cfiles", "./data/raw_data/rag_tsvc_84_ori.json", "./tsvc/opt_files"
+            self.ori_dir, self.info_path, self.opt_dir = "./data/raw_data/benchmark/tsvc/cfiles", "./data/raw_data/rag_tsvc_84_ori.json", "./experiment_results/tsvc/opt_files"
         elif benchmark == "lore":
-            self.ori_dir, self.info_path, self.opt_dir = "./lore/LORE_artificial", "./data/raw_data/rag_lore_49_ori.json", "./lore/LORE_artificial/opt_files"
+            self.ori_dir, self.info_path, self.opt_dir = "./data/raw_data/benchmark/LORE_artificial", "./data/raw_data/rag_lore_49_ori.json", "./experiment_results/lore/opt_files"
         else:
             raise ValueError("no such dataset")
 
@@ -107,7 +108,7 @@ class LOOPRAGBenchmarkProcessor:
         result_record_path = f"{self.results_dir}/result_{self.suffix}_{self.today}.jsonl"
         
         # store the latest name of llm result
-        name_lists_path = f"./experiment_logs/{self.args.benchmark}/suffix_to_result_lists.json"
+        name_lists_path = f"./experiment_results/{self.args.benchmark}/logs/suffix_to_result_lists.json"
         if os.path.exists(name_lists_path) and os.stat(name_lists_path).st_size > 0:
             with open(name_lists_path, "r") as f:
                 names = json.load(f)
@@ -126,7 +127,7 @@ class LOOPRAGBenchmarkProcessor:
 
     def _load_data(self) -> Tuple[Dict, Dict]:
         """加载retrieval(args.rerag)和原始时间数据"""
-        with open(f"./ori_result/{self.args.benchmark}_ori_time.gcc-15.json", "r") as ft:
+        with open(f"./experiment_results/{self.args.benchmark}/{self.args.benchmark}_ori_time.gcc-15.json", "r") as ft:
             if self.args.rerag:
                 self.logger.info(f"obtain retrieval results from {self.rag_examples_path}")
                 with open(self.rag_examples_path, 'r') as fr:
@@ -223,7 +224,8 @@ class LOOPRAGBenchmarkProcessor:
             
             self._select_rag_examples(search_code, basename)
         else:
-            for idx in range(2 * self.args.method_num):
+            # 无 RAG 时与 RAG 分支保持一致：method_num - 1 个首轮候选 + final = K
+            for idx in range(self.args.method_num - 1):
                 self.results_all.demo_id[str(idx)] = []
             
         # 生成优化代码
@@ -385,7 +387,10 @@ class LOOPRAGBenchmarkProcessor:
         output_path = opt_file_path[:-2] + '.out' # .c -> .out
         
         # 编译尝试
-        compile_error = benchmark_compile(self.args.benchmark, opt_file_path, self.ori_dir, output_path)
+        compile_error = benchmark_compile(
+            self.args.benchmark, opt_file_path, self.ori_dir, output_path,
+            header_path=os.path.join(self.ori_dir, os.path.dirname(self.results_all.benchmark_basename)),
+        )
         self.results_all.opt_codes[idx] = opt_code
         
         # 编译成功后testing

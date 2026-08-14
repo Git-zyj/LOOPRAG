@@ -11,11 +11,11 @@ def compile_with_polycc(args):
     # Read benchmark list file
     if args.benchmark == "polybench":
         rag_query_path = "./data/raw_data/rag_polybench_30.json"
-        ori_path = "./polybench"
+        ori_path = "./data/raw_data/benchmark/polybench"
     elif args.benchmark == "tsvc":
         rag_query_path = "./data/raw_data/rag_tsvc_84.json"
-        ori_path = "./tsvc/cfiles"
-        tmp_path = "./data/pluto_code/tsvc_tmp"
+        ori_path = "./data/raw_data/benchmark/tsvc/cfiles"
+        tmp_path = "./experiment_results/tsvc/pluto_code_tmp"
         
 
         def analyze_replacements(c_code):
@@ -88,7 +88,7 @@ def compile_with_polycc(args):
         
     elif args.benchmark == "lore":
         rag_query_path = "./data/raw_data/rag_lore_49.json"
-        ori_path = "./lore/LORE_artificial"
+        ori_path = "./data/raw_data/benchmark/LORE_artificial"
     else:
         raise ValueError("no such benchmark.")
     
@@ -105,8 +105,8 @@ def compile_with_polycc(args):
         
         # Create target path (same directory with '_polycc' suffix)
         basename = os.path.basename(filename)
-        os.makedirs(f"./data/pluto_code/{args.benchmark}", exist_ok=True)
-        code_target_path = os.path.join(f"./data/pluto_code/{args.benchmark}", basename + ".pluto.c")
+        os.makedirs(f"./experiment_results/{args.benchmark}/pluto_code", exist_ok=True)
+        code_target_path = os.path.join(f"./experiment_results/{args.benchmark}/pluto_code", basename + ".pluto.c")
         
         # Build the command
         cmd = [
@@ -142,7 +142,7 @@ def compile_with_polycc(args):
     if args.benchmark == "tsvc":
         for i, data in enumerate(datas):
             filename = data["filename"]
-            with open(f"./data/pluto_code/tsvc/{filename}.pluto.c", "r") as f:
+            with open(f"./experiment_results/tsvc/pluto_code/{filename}.pluto.c", "r") as f:
                 c_code = f.read()
                 
             parts = re.split(r'(/\* Start of CLooG code \*/.*?/\* End of CLooG code \*/)', c_code, flags=re.DOTALL)
@@ -156,7 +156,7 @@ def compile_with_polycc(args):
             # 重新组合代码
             new_c_code = ''.join(parts)
 
-            with open(f"./data/pluto_code/tsvc/{filename}.pluto.c", "w") as f:
+            with open(f"./experiment_results/tsvc/pluto_code/{filename}.pluto.c", "w") as f:
                 f.write(new_c_code)
 
 if __name__ == "__main__":

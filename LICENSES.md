@@ -18,14 +18,14 @@ The package includes benchmark source trees and outputs derived from them. The o
 keep their own licenses and copyrights; this redistribution is made for research and
 reproduction purposes only.
 
-### PolyBench/C 4.2 (`polybench/`)
+### PolyBench/C 4.2 (`data/raw_data/benchmark/polybench/`)
 
 - Authors: Louis-Noel Pouchet and Tomofumi Yuki.
 - Source: <http://polybench.sourceforge.net>
 - The distributed files carry no explicit license header; PolyBench/C is provided for research
   use. Please refer to the official distribution for the exact terms.
 
-### TSVC (`tsvc/`)
+### TSVC (`data/raw_data/benchmark/tsvc/`)
 
 - Source: <https://github.com/UoB-HPC/TSVC_2> (University of Bristol HPC Group, "Updated C
   version of the Test Suite for Vectorising Compilers"), based on D. Callahan, J. Dongarra, and
@@ -33,7 +33,7 @@ reproduction purposes only.
 - The TSVC_2 repository does not ship a license file; it is redistributed here for research use
   with attribution.
 
-### LORE (`lore/`)
+### LORE (`data/raw_data/benchmark/LORE_artificial/`)
 
 - Authors: Zhi Chen et al., "LORE: A loop repository for the evaluation of compilers," IISWC 2017.
 - Source: the authors' project website <https://vectorization.computer> (may not always be

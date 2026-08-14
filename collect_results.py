@@ -34,10 +34,10 @@ def min_time_extract(args, suffix):
     # # 组合成新路径
     # new_path = os.path.join(dirname, new_basename)
     
-    with open(f"experiment_logs/{args.benchmark}/suffix_to_result_lists.json", "r") as f:
+    with open(f"experiment_results/{args.benchmark}/logs/suffix_to_result_lists.json", "r") as f:
         names = json.load(f)
     
-    results_path = f"./experiment_logs/{args.benchmark}/{names[suffix][-1]}/result_{suffix}_{names[suffix][-1]}.jsonl"
+    results_path = f"./experiment_results/{args.benchmark}/logs/{names[suffix][-1]}/result_{suffix}_{names[suffix][-1]}.jsonl"
     
     with open(results_path, "r") as f:
         for line in f:
@@ -97,23 +97,23 @@ if __name__ == "__main__":
     args = argparser.parse_args()
     
     # ori_gcc
-    ori_time_path = f"ori_result/{args.benchmark}_ori_time.gcc-15.json"
+    ori_time_path = f"experiment_results/{args.benchmark}/{args.benchmark}_ori_time.gcc-15.json"
     df_ori = time_extract(ori_time_path, "ori")
 
     # pluto_gcc
-    pluto_time_path = f"./pluto_result/{args.benchmark}_pluto_time.gcc-15.json"
+    pluto_time_path = f"./experiment_results/{args.benchmark}/{args.benchmark}_pluto_time.gcc-15.json"
     df_pluto = time_extract(pluto_time_path, "pluto")
     
     df = pd.merge(df_ori, df_pluto)
     
     # ori_clang
-    clang_time_path = f"./ori_result/{args.benchmark}_ori_time.clang-20.json"
+    clang_time_path = f"./experiment_results/{args.benchmark}/{args.benchmark}_ori_time.clang-20.json"
     df_clang = time_extract(clang_time_path, "ori_clang-20")
     
     df = pd.merge(df, df_clang)
     
     # ori_icx
-    icx_time_path = f"./ori_result/{args.benchmark}_ori_time.icx.json"
+    icx_time_path = f"./experiment_results/{args.benchmark}/{args.benchmark}_ori_time.icx.json"
     df_icx = time_extract(icx_time_path, "ori_icx")
     
     df = pd.merge(df, df_icx)
@@ -150,7 +150,7 @@ if __name__ == "__main__":
     for option in options:
         df = pd.merge(df, min_time_extract(args, option))
     
-    results_path = f"./compare_results/time_{args.benchmark}_{today}.csv"
+    results_path = f"./experiment_results/{args.benchmark}/time_{args.benchmark}_{today}.csv"
     print(f"stored in {results_path}")
     df.to_csv(results_path)
     

@@ -4,7 +4,9 @@ import os
 
 class ExcludeFilter(logging.Filter):
     def filter(self, record):
-        return record.name != 'httpx'
+        # HTTP-client noise (openai/elasticsearch use httpx; the SDK may log
+        # under "httpx" or "httpx2") must not pollute the JSONL experiment logs.
+        return not record.name.startswith("httpx")
 
 class JsonFormatter(logging.Formatter):  
     def format(self, record):  
@@ -13,7 +15,7 @@ class JsonFormatter(logging.Formatter):
             "time": self.formatTime(record, self.datefmt), 
             "level": record.levelname,
             "name": record.name,  
-            "message": record.msg,  
+            "message": record.getMessage(),  # substitute args (e.g. HTTP request lines)  
         }  
         
         if record.exc_info:  

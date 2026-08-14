@@ -24,11 +24,11 @@ def polybench_compile(file_path: str,
             "time" - for timing/checksum (default)
             "dump" - for array dumping/execution test
     """
-    # size_file_path = "./polybench/size_of_param.json"
+    # size_file_path = "./data/raw_data/benchmark/polybench/size_of_param.json"
     # try:
     #     with open(size_file_path, 'r') as f:
     #         sizes = json.load(f)
-    #         key = os.path.join(header_path[12:], os.path.basename(header_path))  # ./polybench/datamining/correlation -> datamining/correlation/correlation
+    #         key = os.path.join(header_path[12:], os.path.basename(header_path))  # ./data/raw_data/benchmark/polybench/datamining/correlation -> datamining/correlation/correlation
     #         size_cmd = sizes.get(key, sizes.get(key.split('_')[0]))
     #         if size_cmd is None:
     #             raise ValueError(f"No size found for {key}")
@@ -60,8 +60,14 @@ def polybench_compile(file_path: str,
     
     success, output = run_subprocess(cmd, timeout)
     if not success:
-        return f"compile error: {output.returncode}" if output else f"{timeout}s timeout"
-    return None if "warning" not in (output.stderr or "").lower() else None # TODO: more than just error and None
+        if output is None:
+            return f"{timeout}s timeout"
+        error_detail = (output.stderr or output.stdout or "").strip()
+        return f"compile error ({output.returncode}):\n{error_detail}" \
+            if error_detail else f"compile error ({output.returncode})"
+    # TODO(warnings): both branches return None today (warnings are intentionally
+    # ignored for now). Reserved for future warning-based compile feedback.
+    return None if "warning" not in (output.stderr or "").lower() else None
 
 def polybench_execute(exec_path: str, 
                      mode: str = "time",
@@ -140,7 +146,7 @@ def check_single_polybench_code(tmp_ori_output: str, tmp_opt_file_path: str,
     compile_result = polybench_compile(
         tmp_opt_file_path,
         os.path.dirname(tmp_opt_file_path),
-        './polybench/utilities', # TODO: create a class to get shared information during compile and execute
+        './data/raw_data/benchmark/polybench/utilities', # TODO: create a class to get shared information during compile and execute
         tmp_opt_output_path,
         mode="dump",
         timeout=timeout,
@@ -175,7 +181,7 @@ def check_single_polybench_code(tmp_ori_output: str, tmp_opt_file_path: str,
     else:
         if store_fail:
             file_single_name = os.path.basename(tmp_opt_file_path).split('.')[0].rsplit('_', 1)[0]
-            opt_res_path = f"elem_results/polybench/{file_single_name}_{idx}_{init_id}_opt.json"
+            opt_res_path = f"experiment_results/polybench/elem_results/{file_single_name}_{idx}_{init_id}_opt.json"
             
             with open(opt_res_path, 'w') as f:
                 json.dump(tmp_opt_output, f)
@@ -191,7 +197,7 @@ def polybench_elemwise(opt_path: str, store_fail: bool = False, timeout: int = T
     opt_dirname = os.path.dirname(opt_path)
     
     input_path = './data/elemwise/polybench_init_25.json'
-    ori_result_path = f"./elem_results/polybench/{filename}.json"
+    ori_result_path = f"./experiment_results/polybench/elem_results/{filename}.json"
     try:
         with open(input_path, 'r') as f1, open(opt_path, 'r') as f2, open(ori_result_path, 'r') as f3:
             json_data = json.load(f1)

@@ -13,14 +13,14 @@ def compile_and_run(benchmark: str, source_path: str, common_path: str = None) -
         compile_result = polybench_compile(
             source_path,
             os.path.dirname(source_path),
-            './polybench/utilities',
+            './data/raw_data/benchmark/polybench/utilities',
             output_path,
             mode="dump",
         )
     elif benchmark == "tsvc":
         compile_result = tsvc_compile(
             source_path,
-            "./tsvc/cfiles",
+            "./data/raw_data/benchmark/tsvc/cfiles",
             output_path,
             common_path=common_path,
             mode="dump",
@@ -28,7 +28,7 @@ def compile_and_run(benchmark: str, source_path: str, common_path: str = None) -
     elif benchmark == "lore":
         compile_result = lore_compile(
             source_path,
-            './lore/LORE_artificial',
+            './data/raw_data/benchmark/LORE_artificial',
             output_path,
             common_path=common_path,
             mode="dump",
@@ -62,7 +62,7 @@ def precompute_ori_dumps(benchmark: str, code_list: List[str], ori_path: str, ca
     if benchmark == "polybench":
         template_path = None
     elif benchmark == "tsvc":
-        template_path = './tsvc/cfiles/common_template.c'
+        template_path = './data/raw_data/benchmark/tsvc/cfiles/common_template.c'
     elif benchmark == "lore":
         template_path = './data/elemwise/lore_template.c'
     
@@ -120,7 +120,7 @@ def precompute_ori_dumps(benchmark: str, code_list: List[str], ori_path: str, ca
         json.dump(cache, f)
 
 def process_lore_elem():
-    ori_dir = "./lore/LORE_artificial"
+    ori_dir = "./data/raw_data/benchmark/LORE_artificial"
     rag_query_path = "./data/raw_data/rag_lore_49.json"
     
     with open(rag_query_path) as f:
@@ -137,12 +137,12 @@ def process_lore_elem():
 
         file_path = os.path.join(ori_dir, filename + ".check.c")
         init_code_list = json_data[basename + ".check.c"]['code']
-        elem_result_path = f"elem_results/lore/{basename}.json"
+        elem_result_path = f"experiment_results/lore/elem_results/{basename}.json"
 
         precompute_ori_dumps("lore", init_code_list, file_path, elem_result_path)
 
 def process_tsvc_elem():
-    ori_dir = "./tsvc/cfiles"
+    ori_dir = "./data/raw_data/benchmark/tsvc/cfiles"
     rag_query_path = "./data/raw_data/rag_tsvc_84.json"
     
     with open(rag_query_path) as f:
@@ -161,12 +161,12 @@ def process_tsvc_elem():
         
         file_path = os.path.join(ori_dir, filename + ".check.c")
         init_code_list = json_data.get(f"{filename}.check.c", [])
-        elem_result_path = f"elem_results/tsvc/{basename}.json"
+        elem_result_path = f"experiment_results/tsvc/elem_results/{basename}.json"
     
         precompute_ori_dumps("tsvc", init_code_list, file_path, elem_result_path)
 
 def process_polybench_elem():
-    ori_dir = "./polybench"
+    ori_dir = "./data/raw_data/benchmark/polybench"
     rag_query_path = "./data/raw_data/rag_polybench_30.json"
     
     with open(rag_query_path) as f:
@@ -183,7 +183,7 @@ def process_polybench_elem():
         
         file_path = os.path.join(ori_dir, filename + ".check.c")
         init_func_list = json_data[basename + ".check.c"]['init_func']
-        elem_result_path = f"elem_results/polybench/{basename}.json"
+        elem_result_path = f"experiment_results/polybench/elem_results/{basename}.json"
         
         precompute_ori_dumps("polybench", init_func_list, file_path, elem_result_path)
 

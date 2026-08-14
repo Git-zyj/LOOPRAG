@@ -8,12 +8,13 @@ today = datetime.datetime.now().strftime('%y%m%d')
 
 def process_polybench(config):
     """处理 polybench 数据集"""
-    ori_dir = "./polybench"
+    ori_dir = "./data/raw_data/benchmark/polybench"
+    opt_dir = "./experiment_results/polybench/opt_files"
     rag_query_path = "./data/raw_data/rag_polybench_30.json"
     with open(rag_query_path) as f:
         datas = json.load(f)
 
-    df_id = pd.read_csv(f"./compare_results/time_polybench_{config['date']}.csv", index_col=0)
+    df_id = pd.read_csv(f"./experiment_results/polybench/time_polybench_{config['date']}.csv", index_col=0)
 
     times = {}
     for i, data in enumerate(datas):
@@ -28,14 +29,14 @@ def process_polybench(config):
 
         id = row_file[f"id_{config['suffix']}"].iloc[0]
         
-        file_path = os.path.join(ori_dir, f"{filename}_{id}.{config['suffix']}.c")
-        output_path = os.path.join(ori_dir, f"{filename}_{id}.{config['suffix']}.{config['compiler_suffix']}.out")
+        file_path = os.path.join(opt_dir, f"{filename}_{id}.{config['suffix']}.c")
+        output_path = os.path.join(opt_dir, f"{filename}_{id}.{config['suffix']}.{config['compiler_suffix']}.out")
         
         
         
         if (compile_result := polybench_compile(
             file_path=file_path,
-            header_path=os.path.dirname(file_path),
+            header_path=os.path.join(ori_dir, os.path.dirname(filename)),
             polybench_header_path=os.path.join(ori_dir, "utilities"),
             output_path=output_path,
             compiler=config["compiler"],
@@ -50,18 +51,18 @@ def process_polybench(config):
             timeout=600,
         )
         
-    with open(f"./evaluation_results/polybench_{config['suffix']}_{today}.{config['compiler_suffix']}.json", "w") as f:
+    with open(f"./experiment_results/polybench/polybench_{config['suffix']}_{today}.{config['compiler_suffix']}.json", "w") as f:
         json.dump(times, f)
 
 def process_tsvc(config):
     """处理 tsvc 数据集"""
-    ori_dir = "./tsvc/cfiles"
-    opt_dir = "./tsvc/opt_files"
+    ori_dir = "./data/raw_data/benchmark/tsvc/cfiles"
+    opt_dir = "./experiment_results/tsvc/opt_files"
     rag_query_path = "./data/raw_data/rag_tsvc_84.json"
     with open(rag_query_path) as f:
         datas = json.load(f)
 
-    df_id = pd.read_csv(f"./compare_results/time_tsvc_{config['date']}.csv", index_col=0)
+    df_id = pd.read_csv(f"./experiment_results/tsvc/time_tsvc_{config['date']}.csv", index_col=0)
 
     times = {}
     for i, data in enumerate(datas):
@@ -96,18 +97,18 @@ def process_tsvc(config):
             timeout=600,
         )
         
-    with open(f"./evaluation_results/tsvc_{config['suffix']}_{today}.{config['compiler_suffix']}.json", "w") as f:
+    with open(f"./experiment_results/tsvc/tsvc_{config['suffix']}_{today}.{config['compiler_suffix']}.json", "w") as f:
         json.dump(times, f)
 
 def process_lore(config):
     """处理 lore 数据集"""
-    ori_dir = "./lore/LORE_artificial"
-    opt_dir = "./lore/LORE_artificial/opt_files"
+    ori_dir = "./data/raw_data/benchmark/LORE_artificial"
+    opt_dir = "./experiment_results/lore/opt_files"
     rag_query_path = "./data/raw_data/rag_lore_49.json"
     with open(rag_query_path) as f:
         datas = json.load(f)
 
-    df_id = pd.read_csv(f"./compare_results/time_lore_{config['date']}.csv", index_col=0)
+    df_id = pd.read_csv(f"./experiment_results/lore/time_lore_{config['date']}.csv", index_col=0)
 
     times = {}
     for i, data in enumerate(datas):
@@ -141,7 +142,7 @@ def process_lore(config):
             timeout=600,
         )
 
-    with open(f"./evaluation_results/lore_{config['suffix']}_{today}.{config['compiler_suffix']}.json", "w") as f:
+    with open(f"./experiment_results/lore/lore_{config['suffix']}_{today}.{config['compiler_suffix']}.json", "w") as f:
         json.dump(times, f)
         
 

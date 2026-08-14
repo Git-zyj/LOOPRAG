@@ -3,29 +3,19 @@ __pycache__/
 *.pyc
 
 # ---- Data (distributed via Zenodo, not tracked in Git) ----
-# Benchmark source trees
-/polybench/
-/tsvc/
-/lore/
-
 # All data (query sets, corpora, caches, reference results) is distributed
 # via Zenodo and must not be tracked in Git.
 /data/
 
-# Cached baseline measurements and experiment outputs
-/ori_result/
-/pluto_result/
-/experiment_logs/
-/compare_results/
-/evaluation_results/
+# Per-benchmark experiment data (timings, logs, tables, generated codes)
 /experiment_results/
-/elem_results/
 
 # Generated binaries / artifacts
 *.out
 *.checksum
 *.o
 *.s
+/logs/
 
 # ---- Misc ----
 *.zip

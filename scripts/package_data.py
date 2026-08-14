@@ -30,6 +30,19 @@ def add_dir(zf, rel):
     print(f"[add ] {rel} ({count} files)")
 
 
+def add_files(zf, rels):
+    """Add an explicit list of files (used for the corpus JSON files)."""
+    count = 0
+    for rel in rels:
+        full = os.path.join(ROOT, rel)
+        if not os.path.isfile(full):
+            print(f"[skip] {rel} (not present)")
+            continue
+        zf.write(full, rel)
+        count += 1
+    print(f"[add ] {len(rels)} corpus files ({count} present)")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", nargs="?", default="dist",
@@ -57,18 +70,28 @@ def main():
         produced.append(path)
         print(f"[done] {path} ({os.path.getsize(path) / 1e6:.1f} MB)")
 
-    make(f"looprag_benchmarks_{date_s}.zip", ["polybench", "tsvc", "lore"])
-    make(f"looprag_corpora_{date_s}.zip", ["data/raw_data"])
+    make(f"looprag_benchmarks_{date_s}.zip", ["data/raw_data/benchmark"])
+
+    corpus_files = [
+        "data/raw_data/rag_polybench_30.json",
+        "data/raw_data/rag_polybench_30_ori.json",
+        "data/raw_data/rag_tsvc_84.json",
+        "data/raw_data/rag_tsvc_84_ori.json",
+        "data/raw_data/rag_lore_49.json",
+        "data/raw_data/rag_lore_49_ori.json",
+        "data/raw_data/looprag_135364.json",
+        "data/raw_data/colagen_135364.json",
+    ]
+    path = os.path.join(args.output, f"looprag_corpora_{date_s}.zip")
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        add_files(zf, corpus_files)
+    produced.append(path)
+    print(f"[done] {path} ({os.path.getsize(path) / 1e6:.1f} MB)")
+
     make(f"looprag_results_{date_s}.zip", [
         "data/elemwise",
-        "data/pluto_code",
         "data/rag_result",
-        "data/reference_results",
-        "ori_result",
-        "pluto_result",
-        "compare_results",
-        "evaluation_results",
-        "experiment_logs",
+        "experiment_results",
         "figures_new",
     ])
 

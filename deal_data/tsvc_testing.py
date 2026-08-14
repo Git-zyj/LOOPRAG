@@ -47,7 +47,13 @@ def tsvc_compile(file_path: str,
     
     success, output = run_subprocess(cmd, timeout)
     if not success:
-        return f"compile error: {output.returncode}" if output else f"{timeout}s timeout"
+        if output is None:
+            return f"{timeout}s timeout"
+        error_detail = (output.stderr or output.stdout or "").strip()
+        return f"compile error ({output.returncode}):\n{error_detail}" \
+            if error_detail else f"compile error ({output.returncode})"
+    # TODO(warnings): both branches return None today (warnings are intentionally
+    # ignored for now). Reserved for future warning-based compile feedback.
     return None if "warning" not in (output.stderr or "").lower() else None
 
 def tsvc_execute(exec_path: str,
@@ -120,7 +126,7 @@ def check_single_tsvc_code(tmp_ori_output: str,
     tmp_opt_output_path = tmp_opt_file_path[:-1] + "out"
     compile_result = tsvc_compile(
         file_path=tmp_opt_file_path,
-        tsvc_header_path='./tsvc/cfiles',
+        tsvc_header_path='./data/raw_data/benchmark/tsvc/cfiles',
         output_path=tmp_opt_output_path,
         common_path=common_path, 
         mode="dump", 
@@ -154,7 +160,7 @@ def check_single_tsvc_code(tmp_ori_output: str,
     else:
         if store_fail:
             file_single_name = os.path.basename(tmp_opt_file_path).split('.')[0].rsplit('_', 1)[0]
-            opt_res_path = f"elem_results/tsvc/{file_single_name}_{idx}_{init_id}_opt.txt"
+            opt_res_path = f"experiment_results/tsvc/elem_results/{file_single_name}_{idx}_{init_id}_opt.txt"
             
             with open(opt_res_path, 'w') as f:
                 f.write(tmp_opt_output)
@@ -173,8 +179,8 @@ def tsvc_elemwise(opt_path: str,
     opt_dirname = os.path.dirname(opt_path)
     
     input_path = './data/elemwise/set1d_init.json'
-    template_path = './tsvc/cfiles/common_template.c'
-    ori_result_path = f"./elem_results/tsvc/{filename}.json"
+    template_path = './data/raw_data/benchmark/tsvc/cfiles/common_template.c'
+    ori_result_path = f"./experiment_results/tsvc/elem_results/{filename}.json"
     
     try:
         with open(input_path, 'r') as f1, open(template_path, 'r') as f2, open(ori_result_path, 'r') as f3:

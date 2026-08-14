@@ -2,7 +2,7 @@
 
 LOOPRAG: Enhancing Loop Transformation Optimization with Retrieval-Augmented Large Language Models
 
-This repository contains the code for reproducing the experiments in the ASPLOS 2026 paper
+This repository contains the code of the ASPLOS 2026 paper
 "LOOPRAG: Enhancing Loop Transformation Optimization with Retrieval-Augmented Large Language Models"
 (DOI: [10.1145/3779212.3790183](https://doi.org/10.1145/3779212.3790183)).
 
@@ -11,6 +11,10 @@ meaning-preserving loop transformations to C code. It retrieves similar loop exa
 synthesized corpus of 135,364 SCoPs, prompts an LLM to generate optimized code, and validates
 the generated code through compilation, checksum comparison, element-wise output comparison,
 and timing feedback.
+
+> Step-by-step instructions for reproducing the experiments and the retrieval corpus are in
+> [REPRODUCTION.md](REPRODUCTION.md). This README introduces the project; it does not repeat
+> the reproduction workflow.
 
 ## 1. Overview and Workflow
 
@@ -54,15 +58,16 @@ Each benchmark item goes through:
 | `count_opttime.py` | Re-measures the selected optimized codes with other compilers (e.g., Clang, ICX). |
 | `collect_results.py` | Merges original, PLuTo, and LOOPRAG timings into a CSV table. |
 | `pluto_code_gen.py` | (Optional) regenerates PLuTo-optimized codes with a local Pluto installation. |
-| `evaluation.ipynb` | Reproduces the paper figures and tables from the experiment outputs (Section 7). |
-| `plcg/` | Submodule: the PLCG code synthesizer (ASPLOS26Summer) with its patched pluto_DA (Section 8). |
+| `evaluation.ipynb` | Computes the paper figures and tables from the experiment outputs. |
+| [REPRODUCTION.md](REPRODUCTION.md) | Step-by-step instructions for reproducing the experiments and the corpus. |
+| `plcg/` | Submodule: the PLCG code synthesizer with its patched pluto_DA (corpus generation). |
 | `deal_data/` | Compilation/execution, retrieval, LLM, and prompt helper functions. |
 | `log/` | JSON-logging helpers used by `LOOPRAG.py`. |
 | `settings/mappings/mapping8.json` | Elasticsearch index mapping (custom code tokenizer + BM25 similarity). |
-| `polybench/`, `tsvc/`, `lore/` | Benchmark source trees (data, see Section 4). |
-| `data/` | Query sets, retrieval corpora, cached results (data, see Section 4). |
-| `ori_result/`, `pluto_result/`, `compare_results/` | Cached baseline measurements and collected tables (data). |
-| `experiment_logs/` | Raw JSONL results produced by `LOOPRAG.py` (data). |
+| `data/raw_data/benchmark/` | Benchmark source trees (PolyBench / TSVC / LORE, see Section 4). |
+| `data/` | Query sets, retrieval corpora, cached retrieval results (see Section 4). |
+| `experiment_results/` | Per-benchmark experiment data: timings, tables, raw logs, generated codes (see Section 4). |
+| `scripts/run_*.sh` | Bash orchestration of the experiment flow (see REPRODUCTION.md). |
 
 ## 3. Requirements
 
@@ -77,21 +82,60 @@ Each benchmark item goes through:
 - Elasticsearch **7.13.2** (other 7.x versions should also work) running at `http://localhost:9200`.
 - GCC 15.1.0 (`gcc-15`) as the default compiler.
 - Optional baseline compilers: Clang 20.1.4 (`clang-20`), Intel oneAPI (`icx`).
-- Optional: PLuTo 0.11.4 to regenerate `data/pluto_code/` from source.
+- Optional: PLuTo 0.11.4 to regenerate the PLuTo baseline codes from source.
 
 ### Python packages
 
 ```bash
-pip install numpy pandas openai elasticsearch
+pip install -r requirements.txt
 ```
 
 Compiler flags are configured in `deal_data/settings.py` (`COMPILER_OPTIONS`). If your toolchain
 uses different executable names, adjust that dictionary.
 
+### Docker (recommended)
+
+A `Dockerfile` is provided with the complete environment: Python 3.10, Elasticsearch 7.13.2,
+GCC 15 (`gcc-15`), Clang 20 (`clang-20`), and the build tools needed by the `plcg` corpus
+synthesizer. Intel `icx` is not installed in the image (see the notes below).
+
+Build the image once:
+
+```bash
+docker build -t looprag .
+```
+
+On the Linux host, allow Elasticsearch's mmap check, then run the container with the repository
+(including the data extracted from Zenodo) mounted:
+
+```bash
+sudo sysctl -w vm.max_map_count=262144     # one-time, on the host
+
+docker run --rm -it \
+  -v "$PWD":/workspace/LOOPRAG \
+  -w /workspace/LOOPRAG \
+  -p 9200:9200 \
+  --ulimit nofile=65535:65535 \
+  looprag bash
+```
+
+Notes:
+
+- Give the container at least 8 GB of RAM (Docker Desktop: Settings -> Resources -> Memory),
+  matching the 4 GB Elasticsearch heap plus the indexing workload.
+- Set the LLM API keys (Section 5.1) inside the container, or pass them with
+  `docker run -e LOOPRAG_OPENAI_API_KEY=... -e LOOPRAG_DEEPSEEK_API_KEY=...`.
+- The image is based on Ubuntu 22.04 (Python 3.10), while the paper's original machine ran
+  Ubuntu 20.04.4; timings are machine-dependent anyway (see REPRODUCTION.md).
+- Intel `icx` is a multi-GB SDK and is not installed. The Zenodo data package already includes
+  the paper's `icx` timings, so the tables and figures can be reproduced without it. To re-measure
+  with `icx`, install the Intel oneAPI base toolkit inside the container and add `icx` to
+  `deal_data/settings.py` (`COMPILER_OPTIONS`).
+
 ## 4. Data
 
 The repository intentionally does **not** track data files in Git. The dataset package is released
-separately on Zenodo: **TODO: replace with the Zenodo DOI/URL**.
+separately on Zenodo: **10.5281/zenodo.21932848**.
 
 Package the data with:
 
@@ -105,26 +149,24 @@ The script produces three archives (`looprag_benchmarks_*`, `looprag_corpora_*`,
 extract all archives inside the repository root so that the following paths exist:
 
 ```text
-polybench/                          # PolyBench 4.2 source tree (30 kernels + utilities/)
-tsvc/cfiles/                        # TSVC source kernels (84 kernels + common.c/dummy.c)
-lore/LORE_artificial/               # LORE source kernels (49 kernels + lore.c/lore.h)
-data/raw_data/rag_polybench_30.json          # PolyBench query set
-data/raw_data/rag_polybench_30_ori.json      # PolyBench query set with original checksums/times
+data/raw_data/benchmark/polybench/          # PolyBench 4.2 source tree (30 kernels + utilities/)
+data/raw_data/benchmark/tsvc/               # TSVC source kernels (84 kernels + common.c/dummy.c)
+data/raw_data/benchmark/LORE_artificial/    # LORE source kernels (49 kernels + lore.c/lore.h)
+data/raw_data/rag_polybench_30.json         # PolyBench query set
+data/raw_data/rag_polybench_30_ori.json     # PolyBench query set with original checksums/times
 data/raw_data/rag_tsvc_84.json              # TSVC query set
 data/raw_data/rag_tsvc_84_ori.json          # TSVC query set with original checksums/times
 data/raw_data/rag_lore_49.json              # LORE query set
 data/raw_data/rag_lore_49_ori.json          # LORE query set with original checksums/times
 data/raw_data/looprag_135364.json           # LOOPRAG retrieval corpus (135,364 examples)
 data/raw_data/colagen_135364.json           # COLA-Gen retrieval corpus (ablation)
-data/elemwise/                              # Element-wise checking references
-data/pluto_code/                            # PLuTo-optimized baseline codes
+data/elemwise/                              # Element-wise checking inputs (init code lists)
 data/rag_result/                            # Precomputed retrieval results (for --rerag)
-ori_result/                                 # Original benchmark timings per compiler
-pluto_result/                               # PLuTo timings
-compare_results/                            # Collected CSV tables
-evaluation_results/                         # Re-measured timings for figures (250818 series)
-experiment_logs/                            # Raw JSONL experiment results (paper runs)
-data/reference_results/                     # One example raw result (polybench 081301)
+experiment_results/polybench/               # PolyBench experiment data: original/PLuTo timings,
+                                            #   collected tables, re-measured opt timings, f2 list,
+                                            #   logs/, pluto_code/, reference_results/
+experiment_results/tsvc/                    # TSVC experiment data (same layout)
+experiment_results/lore/                    # LORE experiment data (same layout)
 ```
 
 The benchmark sources come from third-party projects and keep their own licenses:
@@ -137,16 +179,9 @@ The benchmark sources come from third-party projects and keep their own licenses
   "LORE: A loop repository for the evaluation of compilers," IISWC 2017; the site may not always
   be reachable, an archival copy is available via the Wayback Machine).
 
-Verify the extraction with `python scripts/check_data.py` (80 required paths).
 The licensing of the package and its third-party components (PolyBench/TSVC/LORE and
 PLuTo-derived outputs) is documented in [LICENSES.md](LICENSES.md), which is included in the
 Zenodo upload.
-
-> `experiment_logs/` contains the raw results of the paper's runs and can be used to verify the
-> collection pipeline without re-running the LLM experiments. `data/reference_results/` keeps one
-> example raw result (PolyBench run `081301`, experiment id `10120`) for reference; the final tables and figures used
-> in the paper are reproduced from `compare_results/time_*_250813.csv` and
-> `evaluation_results/*_250818.*.json` (see Section 7).
 
 ## 5. Configuration
 
@@ -174,360 +209,45 @@ All generation uses `temperature=0`.
 
 ### 5.2 Elasticsearch
 
-Start Elasticsearch first:
+Start Elasticsearch first (single-node mode):
 
 ```bash
-cd /path/to/elasticsearch
-./bin/elasticsearch
+./scripts/start_elasticsearch.sh            # Docker image: bundled 7.13.2 in /opt/elasticsearch
+# native install: set ES_HOME (or start manually, e.g.
+# cd /path/to/elasticsearch && ./bin/elasticsearch -Ediscovery.type=single-node)
 ```
 
-## 6. Step-by-Step Reproduction
-
-### 6.1 Smoke test (before anything expensive)
-
-Run a single PolyBench item. If you do not have Elasticsearch running yet, use `--rerag` to reuse
-the precomputed retrieval results in `data/rag_result/`:
-
-```bash
-python LOOPRAG.py \
-  --benchmark polybench \
-  --exec_id_list "[0]" \
-  --use_rag --rerag \
-  --scoring LAScore --reranking serial \
-  --llm deepseek-v3 --index_name looprag
-```
-
-Without `--rerag`, the script queries Elasticsearch:
-
-```bash
-python LOOPRAG.py \
-  --benchmark polybench \
-  --exec_id_list "[0]" \
-  --use_rag \
-  --scoring LAScore --reranking serial \
-  --llm deepseek-v3 --index_name looprag
-```
-
-### 6.2 Build the retrieval index
-
-```bash
-python insert_esdata.py \
-  --file_path ./data/raw_data/looprag_135364.json \
-  --index_name looprag \
-  --mapping_file ./settings/mappings/mapping8.json
-```
-
-Build the COLA-Gen index for the corpus ablation:
-
-```bash
-python insert_esdata.py \
-  --file_path ./data/raw_data/colagen_135364.json \
-  --index_name colagen \
-  --mapping_file ./settings/mappings/mapping8.json
-```
-
-> The script deletes and recreates the index if it already exists. Indexing 135k documents takes a
-> few minutes; give Elasticsearch enough heap (`-Xms4g -Xmx4g` or more).
-
-### 6.3 Baselines (optional, cached files are provided)
-
-Original execution time and checksum baselines:
-
-```bash
-python count_oritime_and_checksum.py --benchmark polybench --compiler gcc-15
-python count_oritime_and_checksum.py --benchmark tsvc      --compiler gcc-15
-python count_oritime_and_checksum.py --benchmark lore      --compiler gcc-15
-```
-
-Other compilers: `clang-20`, `icx`, `graphite`, `polly`.
-
-PLuTo baseline (needs `data/pluto_code/`):
-
-```bash
-python count_plutotime.py --benchmark polybench --compiler gcc-15
-python count_plutotime.py --benchmark tsvc      --compiler gcc-15
-python count_plutotime.py --benchmark lore      --compiler gcc-15
-```
-
-Element-wise checking references (needed only if `elem_results/` is missing):
-
-```bash
-python count_checkelem.py --benchmark polybench
-python count_checkelem.py --benchmark tsvc
-python count_checkelem.py --benchmark lore
-```
-
-### 6.4 Main LOOPRAG experiments
-
-The paper's main setting is the loop-aware retrieval (`LAScore`) with the LOOPRAG corpus and
-`K = 7` generated codes. For each benchmark:
-
-```bash
-# Main setting: LAScore + looprag corpus + DeepSeek-V3
-python LOOPRAG.py --benchmark polybench --use_rag \
-  --scoring LAScore --reranking serial --llm deepseek-v3 --index_name looprag
-
-# Same with GPT-4
-python LOOPRAG.py --benchmark polybench --use_rag \
-  --scoring LAScore --reranking serial --llm gpt-4o --index_name looprag
-
-# No-retrieval baseline
-python LOOPRAG.py --benchmark polybench --llm deepseek-v3
-python LOOPRAG.py --benchmark polybench --llm gpt-4o
-
-# Retrieval ablations (paper Table 6)
-python LOOPRAG.py --benchmark polybench --use_rag \
-  --scoring bm25 --reranking serial --llm deepseek-v3 --index_name looprag
-python LOOPRAG.py --benchmark polybench --use_rag \
-  --scoring weight --reranking serial --llm deepseek-v3 --index_name looprag
-
-# Corpus ablation (paper Table 5): COLA-Gen corpus
-python LOOPRAG.py --benchmark polybench --use_rag \
-  --scoring LAScore --reranking serial --llm deepseek-v3 --index_name colagen
-```
-
-Repeat the same commands with `--benchmark tsvc` and `--benchmark lore`. Use `--exec_id_list "[0,1,2]"`
-to run a small subset first. Use `--rerag` to reuse the retrieval results cached in
-`data/rag_result/` and skip Elasticsearch.
-
-### Correctness checking method (`--check_method`)
-
-Every generated candidate is validated after compilation. The validation method is selected with
-`--check_method`:
-
-| value | validation | cost |
-| --- | --- | --- |
-| `both` (default) | checksum + element-wise comparison | most expensive, full paper workflow |
-| `checksum` | checksum comparison only | faster; skips element-wise runs |
-| `checkelem` | element-wise comparison only | checksum is not enforced |
-
-Use `both` for a full-fidelity reproduction of the paper. If runtime is a concern, `checksum` is a
-reasonable approximation: it validates the checksum of the output arrays and measures timing,
-skipping the element-wise recompilation/execution passes.
-
-Results are written to:
-
-```text
-experiment_logs/<benchmark>/<MMDDHH>/log_<suffix>_<MMDDHH>.jsonl
-experiment_logs/<benchmark>/<MMDDHH>/result_<suffix>_<MMDDHH>.jsonl
-```
-
-The suffix encodes the run configuration:
-
-| position | field | values |
-| --- | --- | --- |
-| 1 | `use_rag` | `0` no / `1` yes |
-| 2 | `reranking` | `0` serial / `1` hybrid |
-| 3 | `scoring` | `0` bm25 / `1` LAScore / `2` weight |
-| 4 | `llm` | `0` gpt-4o / `1` deepseek-r1 / `2` deepseek-v3 |
-| 5 | `index_name` | `0` looprag / `1` colagen |
-
-For example, `10120` = RAG + serial + LAScore + deepseek-v3 + looprag.
-
-### 6.5 Resume utilities
-
-Regenerate only the final candidate from an existing result:
-
-```bash
-python LOOPRAG.py --benchmark polybench --use_rag --rerag \
-  --scoring LAScore --reranking serial --llm deepseek-v3 --index_name looprag \
-  --redo refinal
-```
-
-Recheck compilation, equivalence, and timing for the candidates in an existing result:
-
-```bash
-python LOOPRAG.py --benchmark polybench --use_rag --rerag \
-  --scoring LAScore --reranking serial --llm deepseek-v3 --index_name looprag \
-  --redo recheck
-```
-
-### 6.6 Collect results
-
-```bash
-python collect_results.py --benchmark polybench
-python collect_results.py --benchmark tsvc
-python collect_results.py --benchmark lore
-```
-
-Outputs are written to `compare_results/time_<benchmark>_<YYMMDD>.csv`. `collect_results.py`
-merges the original (gcc/clang/icx) and PLuTo timings with the LOOPRAG candidate times for the
-configurations it looks up; the exact suffix list is defined in the `options` list at the bottom
-of the script.
-
-## 7. Reproducing Paper Figures and Tables
-
-[`evaluation.ipynb`](evaluation.ipynb) is the script used to compute the figures and tables of the
-paper from the experiment outputs. It is an organized version of the revision notebook
-(`looprag_full/revision/evaluation.ipynb`) with the data versions fixed to the ones used in the
-paper.
-
-### Requirements
-
-```bash
-pip install jupyter matplotlib
-```
-
-### Data used by the notebook
-
-The notebook reads (all included in the dataset archive):
-
-- `compare_results/time_<benchmark>_250813.csv` -- collected timing tables (`date = "250813"`)
-- `evaluation_results/<benchmark>_101{0,2}0_250818.{clang-20,icx,clang-9,gcc-15}.json` --
-  optimized-code timings re-measured on 250818 (`compilers_date = "250818"`)
-- `ori_result/<benchmark>_ori_time.{gcc-15_graphite,clang-20_polly,clang-9,cpf}.json` --
-  compiler baseline timings
-- `experiment_logs/` -- raw JSONL results for the feedback analysis (Section 6.4.3)
-- `evaluation_results/f2_<benchmark>` -- benchmark subsets for the per-benchmark speedup figure
-
-### Run
-
-Open the notebook with Jupyter and execute the cells top to bottom, or run it headlessly:
-
-```bash
-jupyter nbconvert --to notebook --execute evaluation.ipynb --output evaluation_executed.ipynb
-```
-
-Figures are written to `figures_new/`:
-
-| file | content | paper section |
-| --- | --- | --- |
-| `f6.1.1.png` | % faster than base LLMs | 6.1.2 / Fig. 7 |
-| `f6.1.1+.png` | per-benchmark speedups (log2) | Fig. 2 style |
-| `f6.1.2.png` | % faster vs compilers (Graphite/Polly/ICX/Perspective) | 6.1.1 / Fig. 6 |
-| `f6.3.png` | % faster than PLuTo | 6.3 / Fig. 8 |
-| `f6.2.1.png` | LOOPRAG corpus vs COLA-Gen corpus | 6.4.1 / Fig. 10 |
-| `f6.2.2.png` | loop-aware vs BM25 / Weighted Score | 6.4.2 / Fig. 11 |
-| `f6.2.3.png` | feedback improvement | 6.4.3 / Fig. 12 |
-
-The printed tables (pass@k, average speedups, improvement ratios) correspond to the paper's
-tables (Tables 1-7). The feedback numbers are computed from **all** runs recorded in
-`experiment_logs`; they may shift slightly if runs are added or removed.
-
-## 8. Corpus Synthesis (plcg submodule)
-
-The synthesizer is integrated as a **git submodule**: `plcg/` points to the **PLCG** project
-([github.com/Git-zyj/PLCG](https://github.com/Git-zyj/PLCG)), pinned to the `ASPLOS26Summer`
-branch, which is the corpus-generation code of `v1.0.0` restructured so that its modified PLuTo
-(`plcg/Compilers/pluto_DA`) is itself a submodule of upstream
-[bondhugula/pluto](https://github.com/bondhugula/pluto) pinned to **0.11.4**
-(commit `182dcaa`). The LOOPRAG-specific PLuTo modifications are kept as
-`plcg/patches/pluto_DA.patch` and applied by a script.
-
-The retrieval corpus `data/raw_data/looprag_135364.json` (135,364 examples) shipped with this
-repository was synthesized by the PLCG `v1.0.0` pipeline:
-
-1. `random_generation.py` (option 2) -- parameter-driven synthesis: 34,992 parameter
-   combinations (loop depth, statement count, schedule, bounds, arrays, dependencies) x multiple
-   random instances, following the paper's parameter-driven method (Section 4.1, Algorithm 1).
-   Filenames encode the parameters, e.g. `4316312222_5`.
-2. `code_generator.py` -- renders each parameter model as a PolyBench-style C program with an
-   annotated SCoP (`#pragma scop` / `#pragma endscop`).
-3. `loop_transformation_classifier/optimization_and_analysis.py` -- runs the modified PLuTo
-   (`Compilers/pluto_DA`) with `-q --tile --parallel --custom-context --nocloogbacktrack` (the
-   paper's PLuTo options; `--custom-context` is the modification for global-parameter handling)
-   and stores the CLooG output plus the dataflow (`clan`/`candl`) report.
-4. `loop_transformation_classifier/classifier.py` -- detects which loop transformations
-   (tiling, interchange, skewing, fusion, distribution, shifting) were applied.
-5. `loop_transformation_classifier/rag_preparation.py` -- selects examples that trigger
-   valuable transformations (interchange/skewing/fusion/distribution/shifting, up to 4 per
-   parameter combination) and builds the JSON corpus with fields
-   `{filename, code, opt_code, info}`, where `info` is the per-statement loop-feature vector
-   (schedule + array-index features) used by the Elasticsearch index and `weighted_methods.java`.
-
-`Compilers/pluto_DA` at v1.0.0 is the exact modified PLuTo used to generate the optimized
-versions in the corpus (verified: `--custom-context` is implemented in
-`Compilers/pluto_DA/src/main.c`).
-
-### Setting up the pluto submodule
-
-```bash
-git submodule update --init --recursive          # from the repository root
-cd plcg
-./scripts/setup_pluto_DA.sh                      # patch + deps + build
-```
-
-`setup_pluto_DA.sh`:
-
-1. initializes the nested pluto 0.11.4 dependencies (`clan`/`candl`/`cloog-isl`/`isl`/...);
-   some of the pinned commits live on `repo.or.cz` and are no longer advertised, so if the
-   fetch fails the script falls back to the vendored snapshot
-   `plcg/third_party/pluto_DA_deps.tar.gz`;
-2. applies `plcg/patches/pluto_DA.patch` (custom-context + zyj-debug diagnostics);
-3. builds PLuTo (`./autogen.sh && ./configure && make`);
-4. generates the multiprocessing-safe wrapper scripts from the freshly built
-   `polycc`/`inscop` (see below), so no hard-coded paths are shipped.
-
-The patch contains the complete set of modifications we identified against upstream pluto 0.11.4:
-
-- `include/pluto/libpluto.h` -- new `customSchedule` and `customcontext` options
-  (the committed v1.0.0 copy was missing a semicolon on `customcontext`; the patch fixes it);
-- `src/main.c` -- `customScheduling()` (.trans file), `get_params_info()` (parameter bounds from
-  `<file>.h`), the `--custom-schedule` / `--custom-context` CLI flags, and `[zyj-debug]`
-  before/after transformation diagnostics;
-- `src/pluto_codegen_if.c` -- turns context equalities into inequalities for the custom context;
-- `src/program.c` -- polylib-format dependency/domain printing and option initialization;
-- `src/constraints.c`, `src/framework.c` -- debug comments only;
-
-The pipeline needs two extra wrapper scripts that are **not** part of the patch:
-
-- `polycc_multiprocessing` -- the built `polycc` plus the multiprocessing delta
-  (unique per-run temp files and `--tile/--nointratileopt/--innerpar/--nofuse/--maxfuse`
-  option handling); paths are inherited from the `configure`-generated `polycc`;
-- `inscop_multiprocessing` -- the multiprocessing-safe rewrite of `inscop`
-  (unique `.body.c` temp file, include/init handling), which contains no absolute paths.
-
-`setup_pluto_DA.sh` step 4 runs `plcg/scripts/make_multiprocessing_wrappers.py`, which derives
-`polycc_multiprocessing` from the built `polycc` and writes `inscop_multiprocessing`.
-
-### Reproducing the corpus
-
-After `setup_pluto_DA.sh` succeeds, regenerate the corpus with:
-
-```bash
-cd plcg
-./scripts/build_corpus.sh     # option-2 synthesis -> pluto_DA -> classification -> corpus
-```
-
-`build_corpus.sh` runs the four stages with consistent paths (this fixes the hard-coded
-`/home/zyj/...` path that existed in the original `classifier.py`):
-
-1. `random_generation.py --option 2` -- 34,992 parameter combinations x random instances;
-2. `optimization_and_analysis.py -dp ./poly_code -op . -pp ./Compilers/pluto_DA` -- PLuTo
-   optimization + dataflow reports;
-3. `classifier.py --target_path .` -- loop-transformation detection;
-4. `rag_preparation.py -dp . -op . -d looprag` -- corpus JSON (`looprag_<N>.json`).
-
-Copy the produced `looprag_*.json` into `LOOPRAG/data/raw_data/`. Because generation is
-randomized (seed 0) and depends on the compiler toolchain, a re-run reproduces the same
-generation process and parameterization but not necessarily the byte-identical 135,364-file
-set; the shipped corpus is the one used for the paper.
-
-> The `plcg` submodule pins the `ASPLOS26Summer` branch of PLCG. Before the repository is cloned
-> by others, push `plcg` (branch `ASPLOS26Summer`) to GitHub so the pinned commit is reachable.
-
-## 9. Paper Experiment Settings
-
-- **Benchmarks**: PolyBench (30, `EXTRALARGE_DATASET`), TSVC (84, default sizes, `__attribute__((pure))`
-  dummy), LORE (49, manually set parameters).
-- **Retrieval corpus**: 135,364 SCoPs synthesized with the parameter-driven method and optimized by
-  a modified PLuTo 0.11.4.
-- **Retrieval**: Elasticsearch 7.13.2, top-10 retrieved, 3 used as demonstrations.
-- **Generation**: `K = 7` (6 candidates + final), `temperature = 0`.
-- **Timing**: 5 runs after the first attempt; 120 s timeout for LOOPRAG codes, 600 s for baselines.
-- **Correctness**: checksum + element-wise comparison over mutated initializations
-  (mutation/coverage/differential testing).
-
-## 10. Notes and Troubleshooting
+The script uses 4 GB heap by default (`-Xms4g -Xmx4g`); pass a size argument to change it
+(e.g. `./scripts/start_elasticsearch.sh 6g`). Wait until the log shows "started" before building
+the index (see REPRODUCTION.md).
+
+## 6. Corpus Synthesis (plcg submodule)
+
+The retrieval corpus `data/raw_data/looprag_135364.json` (135,364 examples) was synthesized by
+the **PLCG** pipeline, integrated as a git submodule at `plcg/`:
+
+1. **Parameter-driven synthesis** (`random_generation.py`) generates parameter models (loop
+   depth, statement count, schedule, bounds, arrays, dependencies) and renders them as
+   PolyBench-style C programs with annotated SCoPs.
+2. **A modified PLuTo** (`plcg/Compilers/pluto_DA`, upstream pluto 0.11.4 plus the
+   `--custom-context` global-parameter handling in `plcg/patches/pluto_DA.patch`) optimizes each
+   program and records the dataflow report.
+3. **Classification and corpus preparation** (`loop_transformation_classifier/`) detect which
+   loop transformations (tiling, interchange, skewing, fusion, distribution, shifting) were
+   applied and select examples that trigger valuable transformations, producing the corpus JSON
+   with `{filename, code, opt_code, info}` fields.
+
+The corpus is used by the Elasticsearch index via the loop-feature vector in `info`
+(`settings/mappings/mapping8.json`, `deal_data/weighted_methods.java`).
+
+To reproduce the corpus (build pluto_DA, run the synthesis pipeline), see
+[REPRODUCTION.md](REPRODUCTION.md) (Section 8).
+
+## 7. Notes
 
 - Timing is machine-sensitive. Use the same machine and pin CPU frequency if you compare numbers
-  against the paper.
+  against the paper (details in REPRODUCTION.md).
 - LLM outputs are not fully deterministic even at `temperature=0`; expect run-to-run variance
   (the paper discusses this in Section 8 and Appendix G).
-- `LOOPRAG.py` loads `ori_result/<benchmark>_ori_time.gcc-15.json`; run
-  `count_oritime_and_checksum.py --compiler gcc-15` if that file is missing or stale.
-- The retrieval corpus is large (578 MB); give Elasticsearch enough memory and disk.
-- `--check_method checksum` skips the element-wise validation; use `both` (the default) when
-  reproducing the paper's pass@k/validity numbers.
 - All scripts use paths relative to the repository root and are intended to run on Linux.
 - The code is released for research purposes. The paper itself is CC-BY 4.0.

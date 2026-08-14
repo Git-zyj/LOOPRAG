@@ -14,7 +14,10 @@ def create_index(es, index_name, mapping):
 
 def read_and_store_json(file_path1, es, index_name):  
     with open(file_path1, "r") as f:  
-        datas = json.load(f)  
+        datas = json.load(f)
+        # TODO(perf): the hardcoded 50k split is unnecessary; helpers.bulk can
+        # ingest the whole list in one call. Kept as-is so the indexing behavior
+        # stays byte-identical to the original runs.  
         actions = [  
             {  
                 "_index": index_name,  

@@ -6,7 +6,7 @@ from deal_data import *
 
 def process_polybench_pluto(config):
     """处理 polybench pluto 数据集"""
-    ori_dir = "./polybench"
+    ori_dir = "./data/raw_data/benchmark/polybench"
     query_path = "./data/raw_data/rag_polybench_30.json"
     with open(query_path) as f:
         queries = json.load(f)
@@ -18,8 +18,8 @@ def process_polybench_pluto(config):
         basename = os.path.basename(filename)
         
         # pluto代码路径
-        pluto_code_path = f"./data/pluto_code/polybench/{basename}.pluto.c"
-        output_path = f"./data/pluto_code/polybench/{basename}_pluto.{config['suffix']}.out"
+        pluto_code_path = f"./experiment_results/polybench/pluto_code/{basename}.pluto.c"
+        output_path = f"./experiment_results/polybench/pluto_code/{basename}_pluto.{config['suffix']}.out"
         
         # 获取原始文件路径用于头文件
         original_path = os.path.join(ori_dir, filename + ".check.c")
@@ -46,13 +46,13 @@ def process_polybench_pluto(config):
         if not flag:
             print(f"execution failed: {output}\n")
     
-    with open(f"./pluto_result/polybench_pluto_time.{config['suffix']}.json", "w") as f:
+    with open(f"./experiment_results/polybench/polybench_pluto_time.{config['suffix']}.json", "w") as f:
         json.dump(results, f, indent=4)
 
 
 def process_tsvc_pluto(config):
     """处理 tsvc pluto 数据集"""
-    ori_dir = "./tsvc/cfiles"
+    ori_dir = "./data/raw_data/benchmark/tsvc/cfiles"
     query_path = "./data/raw_data/rag_tsvc_84.json"
     with open(query_path) as f:
         queries = json.load(f)
@@ -64,8 +64,8 @@ def process_tsvc_pluto(config):
         basename = os.path.basename(filename)
         
         # pluto代码路径
-        pluto_code_path = f"./data/pluto_code/tsvc/{basename}.pluto.c"
-        output_path = f"./data/pluto_code/tsvc/{basename}_pluto.{config['suffix']}.out"
+        pluto_code_path = f"./experiment_results/tsvc/pluto_code/{basename}.pluto.c"
+        output_path = f"./experiment_results/tsvc/pluto_code/{basename}_pluto.{config['suffix']}.out"
         
         compile_result = tsvc_compile(
             file_path=pluto_code_path,
@@ -88,13 +88,13 @@ def process_tsvc_pluto(config):
         if not flag:
             print(f"execution failed: {output}\n")
     
-    with open(f"./pluto_result/tsvc_pluto_time.{config['suffix']}.json", "w") as f:
+    with open(f"./experiment_results/tsvc/tsvc_pluto_time.{config['suffix']}.json", "w") as f:
         json.dump(results, f, indent=4)
 
 
 def process_lore_pluto(config):
     """处理 lore pluto 数据集"""
-    ori_dir = "./lore/LORE_artificial"
+    ori_dir = "./data/raw_data/benchmark/LORE_artificial"
     query_path = "./data/raw_data/rag_lore_49.json"
     with open(query_path) as f:
         queries = json.load(f)
@@ -106,8 +106,8 @@ def process_lore_pluto(config):
         basename = os.path.basename(filename)
         
         # pluto代码路径
-        pluto_code_path = f"./data/pluto_code/lore/{basename}.pluto.c"
-        output_path = f"./data/pluto_code/lore/{basename}_pluto.{config['suffix']}.out"
+        pluto_code_path = f"./experiment_results/lore/pluto_code/{basename}.pluto.c"
+        output_path = f"./experiment_results/lore/pluto_code/{basename}_pluto.{config['suffix']}.out"
         
         compile_result = lore_compile(
             file_path=pluto_code_path,
@@ -130,7 +130,7 @@ def process_lore_pluto(config):
         if not flag:
             print(f"execution failed: {output}\n")
     
-    with open(f"./pluto_result/lore_pluto_time.{config['suffix']}.json", "w") as f:
+    with open(f"./experiment_results/lore/lore_pluto_time.{config['suffix']}.json", "w") as f:
         json.dump(results, f, indent=4)
 
 

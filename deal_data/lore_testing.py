@@ -45,10 +45,18 @@ def lore_compile(file_path: str,
     cmd.extend(["-o", output_path])
     
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
-    print(' '.join(cmd))
+    # leftover debug print (full compiler command) from development: intentionally
+    # disabled, it flooded stdout during batch runs.
+    # print(' '.join(cmd))
     success, output = run_subprocess(cmd, timeout)
     if not success:
-        return f"compile error: {output.returncode}" if output else f"{timeout}s timeout"
+        if output is None:
+            return f"{timeout}s timeout"
+        error_detail = (output.stderr or output.stdout or "").strip()
+        return f"compile error ({output.returncode}):\n{error_detail}" \
+            if error_detail else f"compile error ({output.returncode})"
+    # TODO(warnings): both branches return None today (warnings are intentionally
+    # ignored for now). Reserved for future warning-based compile feedback.
     return None if "warning" not in (output.stderr or "").lower() else None
 
 def lore_execute(exec_path: str, 
@@ -122,7 +130,7 @@ def check_single_lore_code(tmp_ori_output: str,
     tmp_opt_output_path = tmp_opt_file_path[:-1] + "out"
     compile_result = lore_compile(
         file_path=tmp_opt_file_path,
-        lore_header_path='./lore/LORE_artificial',
+        lore_header_path='./data/raw_data/benchmark/LORE_artificial',
         output_path=tmp_opt_output_path,
         common_path=common_path, 
         mode="dump",
@@ -156,7 +164,7 @@ def check_single_lore_code(tmp_ori_output: str,
     else:
         if store_fail:
             file_single_name = os.path.basename(tmp_opt_file_path).split('.')[0].rsplit('_', 1)[0]
-            opt_res_path = f"elem_results/lore/{file_single_name}_{idx}_{init_id}_opt.txt"
+            opt_res_path = f"experiment_results/lore/elem_results/{file_single_name}_{idx}_{init_id}_opt.txt"
             
             with open(opt_res_path, 'w') as f:
                 f.write(tmp_opt_output)
@@ -175,7 +183,7 @@ def lore_elemwise(opt_path: str,
     
     input_path = './data/elemwise/lore_init_25.json'
     template_path = './data/elemwise/lore_template.c'
-    ori_result_path = f"./elem_results/lore/{filename}.json"
+    ori_result_path = f"./experiment_results/lore/elem_results/{filename}.json"
     
     try:
         with open(input_path, 'r') as f1, open(template_path, 'r') as f2, open(ori_result_path, 'r') as f3:
@@ -198,8 +206,8 @@ def lore_elemwise(opt_path: str,
         # # Get original output
         # tmp_ori_output_path = f"{opt_dirname}/{filename}_temp{TIME_TEMP}_ori.out"
         # compile_result = lore_compile(
-        #     f"./lore/LORE_artificial/{filename}.check.c",
-        #     './lore/LORE_artificial',
+        #     f"./data/raw_data/benchmark/LORE_artificial/{filename}.check.c",
+        #     './data/raw_data/benchmark/LORE_artificial',
         #     tmp_ori_output_path,
         #     mode="dump",
         #     timeout=timeout,
